@@ -21,7 +21,7 @@
 
 Monogram is a Pebble watchface inspired by traditional monogram designs — the kind seen on stationery or cufflinks, where letters are arranged in stylized columnar patterns within a circular boundary. The concept: display the time as large digit characters using custom bitmap assets in a tall, decorative "monogram" style. The outermost digits (leftmost and rightmost) have their outer edges curved to follow the circular watchface boundary, giving it an authentic monogram-medallion feel.
 
-Conceived alongside Radium 2 (2026) as a sibling watchface. Primary target is Pebble Round (chalk/gabbro), but it supports all platforms. The scaffold was derived directly from Radium 2 (same settings architecture, same radial tick ring, same outer ring).
+The earliest located concept discussion is January 10, 2026; a round four-digit monogram was proposed before the same-day Pebble adaptation and first glyph trial. No earlier conception date or original image is established. The later Radium 2 scaffold was implementation lineage, not the source of the original idea. The primary targets were the round watches (chalk/gabbro); the manifest declares all seven platforms, not verification on every device. The scaffold was derived directly from Radium 2 (same settings architecture, same radial tick ring, same outer ring).
 
 ---
 
@@ -31,7 +31,7 @@ Conceived alongside Radium 2 (2026) as a sibling watchface. Primary target is Pe
 - **DEFERRED as of 2026-10-24** (see Deferral Decision above).
 - **NOT in the app store** (as of March 2026; re-verified 2026-09-28)
 - **UUID is a placeholder** — it would have to be replaced before any submission.
-- Scaffold builds and runs. Overlay shows a `LECO_36_BOLD_NUMBERS` system-font placeholder instead of custom digit bitmaps.
+- Historical notes report a working scaffold. An exact fresh SDK build and a device test are separate verification steps. Overlay shows a `LECO_36_BOLD_NUMBERS` system-font placeholder instead of custom digit bitmaps.
 - Infrastructure is functional: radial tick ring, outer battery/steps ring, overlay circle sizing.
 - Was blocked on: 40 custom digit bitmap assets. Multiple AI/programmatic generation approaches were attempted and abandoned (see Known Traps). Sterling was designing these manually in Photoshop; that work stopped when the project was deferred.
 
@@ -194,6 +194,10 @@ typedef struct {
 - See Build/Deployment Rules above for CloudPebble-specific traps (resource blocks, tildes, nested source paths).
 
 ---
+
+## Rebuild and historical limits
+
+The last scaffold consists of `appinfo.json`, the C face, and PebbleKit JS configuration split between `index.js` and `config.js`. The design goal, rendered placeholder, and rejected asset approaches are deliberately separated above. The checkout does not include original early glyph sketches, a Photoshop source file, completed digit bitmaps, a local Waf build recipe, or release artwork. On 2026-12-02 this checkout was rejected by the Pebble SDK 4.44 local CLI as outdated before any C or JS was compiled. This is a packaging limitation of the current tree, not a device result or a reason to reopen the project; the historical CloudPebble workflow has not been independently re-run. Do not fill those gaps with invented measurements or classify the placeholder as a completed implementation. Recovery of original designs is archival work; it does not reopen product development. Any authorized revival should start with TallBoy’s vector technique and test a tighter per-digit fit before considering a separate app, as Sterling decided.
 
 ## Current TODO
 *(FROZEN — project deferred 2026-10-24; kept for history only)*

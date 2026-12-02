@@ -1,6 +1,6 @@
 # Monogram
 
-> **DEFERRED (2026-10-24).** Sterling's decision: [TallBoy](https://github.com/SterlingEly/TallBoy) on round watches delivers about 90% of what Monogram was meant to be, so TallBoy is the face that ships. This repo is kept, not deleted, as design history and a possible future branch point. See [Status](#status).
+> **DEFERRED (2026-10-24).** Sterling's decision: [TallBoy](https://github.com/SterlingEly/TallBoy) on round watches delivers about 90% of what Monogram was meant to be, so TallBoy is the project chosen for continued development. This repo is kept, not deleted, as design history and a possible future branch point. See [Status](#status).
 
 > **Collaborators (human or AI):** read [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) before making any code changes. It has current status, architecture, build rules, critical constants, and the deferral rationale and revival path.
 
@@ -33,11 +33,15 @@ Designed by **Sterling Ely**.
 
 ## Implementation
 
-Implementation by Sterling Ely & Claude (Anthropic). Skeleton derived from [Radium 2](https://github.com/SterlingEly/Radium2). Would have used the Alloy JavaScript SDK for final digit asset loading and rendering.
+Implementation by Sterling Ely & Claude (Anthropic). Skeleton derived from [Radium 2](https://github.com/SterlingEly/Radium2). The checked-in scaffold is C with PebbleKit JS configuration. An Alloy rewrite was preferred during exploration, but never selected or built.
 
 ---
 
-## Platforms
+## Design history
+
+The earliest recorded concept is from January 2026: place four custom numerals inside a round, traditional monogram. The Pebble adaptation and first glyph trial followed that initial concept. The scaffold preserved Radium 2’s ring and settings ideas, but the custom digit family was not completed. This repository documents the exploration, not a released watchface.
+
+## Scaffold targets (not a device-test matrix)
 
 | Platform | Watch | Resolution | Colors |
 |----------|-------|------------|--------|
