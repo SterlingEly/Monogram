@@ -197,7 +197,6 @@ static void draw_layer(Layer *layer, GContext *ctx) {
   GColor bw_dim    = s_settings.InvertBW ? GColorLightGray : GColorDarkGray;
   GColor col_bg    = s_settings.InvertBW ? GColorWhite     : GColorBlack;
   GColor col_fg    = s_settings.InvertBW ? GColorBlack     : GColorWhite;
-  GColor col_dfg   = col_fg;
   GColor col_hour  = bw_lit;
   GColor col_min   = bw_lit;
   GColor col_batt  = bw_lit;
@@ -210,7 +209,6 @@ static void draw_layer(Layer *layer, GContext *ctx) {
 #else
   GColor col_bg    = s_settings.BackgroundColor;
   GColor col_fg    = s_settings.TimeTextColor;
-  GColor col_dfg   = s_settings.DateTextColor;
   GColor col_hour  = s_settings.LitHourColor;
   GColor col_min   = s_settings.LitMinuteColor;
   GColor col_batt  = s_settings.LitBatteryColor;
@@ -611,8 +609,6 @@ static void draw_layer(Layer *layer, GContext *ctx) {
   // this placeholder is the final state unless it is revived.
   // ----------------------------------------------------------
   int time_h  = 40;   // px, text box height for LECO 36
-  int small_h = 18;   // px, Gothic 18 line height for day and date
-  int spacing = 3;    // px between the circle and the day/date lines
 
   graphics_context_set_text_color(ctx, col_fg);
   graphics_draw_text(ctx, s_time_buffer,
@@ -620,8 +616,18 @@ static void draw_layer(Layer *layer, GContext *ctx) {
     GRect(0, cy - time_h / 2 - 2, w, time_h + 4),
     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 
-  // Rect: day above circle, date below circle
+  // Rect: day above circle, date below circle. These locals live inside
+  // the rect-only block so round builds have no unused variables
+  // (CloudPebble builds with -Werror, which turns that warning into an
+  // error).
 #if !defined(PBL_ROUND)
+  int small_h = 18;   // px, Gothic 18 line height for day and date
+  int spacing = 3;    // px between the circle and the day/date lines
+#if defined(PBL_BW)
+  GColor col_dfg = col_fg;                    // B&W: date matches the time
+#else
+  GColor col_dfg = s_settings.DateTextColor;
+#endif
   int day_y  = cy - overlay_r - small_h - spacing;
   int date_y = cy + overlay_r + spacing;
   graphics_context_set_text_color(ctx, col_dfg);
