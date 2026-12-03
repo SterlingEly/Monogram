@@ -24,8 +24,15 @@ Pebble.addEventListener('showConfiguration', function() {
       platform = (bwPlatforms.indexOf(info.platform) >= 0) ? 'bw' : 'color';
     }
   } catch(e) {}  // older phone apps lack getActiveWatchInfo: assume color
-  var saved = localStorage.getItem('monogram_settings');
-  Pebble.openURL(Settings.buildUrl(platform, saved ? JSON.parse(saved) : null));
+  // A damaged saved copy must not stop the page from opening; fall back
+  // to the page defaults instead.
+  var saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem('monogram_settings') || 'null');
+  } catch(e) {
+    saved = null;
+  }
+  Pebble.openURL(Settings.buildUrl(platform, saved));
 });
 
 // Page closed. On Save the page returns all 15 settings as URI-encoded
@@ -33,7 +40,13 @@ Pebble.addEventListener('showConfiguration', function() {
 // it to the watch, which saves it there too.
 Pebble.addEventListener('webviewclosed', function(e) {
   if (e.response && e.response !== 'CANCELLED') {
-    var settings = JSON.parse(decodeURIComponent(e.response));
+    var settings;
+    try {
+      settings = JSON.parse(decodeURIComponent(e.response));
+    } catch(err) {
+      console.log('Ignoring unreadable settings response: ' + err);
+      return;
+    }
     localStorage.setItem('monogram_settings', JSON.stringify(settings));
     Pebble.sendAppMessage(settings, function() {
       console.log('Settings sent successfully');
