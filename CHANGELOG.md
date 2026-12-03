@@ -4,6 +4,9 @@ Monogram has never been released (the project is deferred; the manifest still sa
 
 ## Unreleased
 
+### License (2026-12-03)
+- Added `LICENSE`: the code is GPL-3.0-or-later. Images and written material are CC BY-SA 4.0. Details in the README's "License" section. This replaces the README's earlier one-word "MIT" line, which had no license file behind it.
+
 ### Fixed (2026-12-03)
 - Build: the 2015-style `appinfo.json` is converted to `package.json` (same UUID, version, platforms, capabilities and message-key order, plus the `Health` permission) with the standard SDK `wscript`. Builds for all seven platforms on SDK 4.47.3; checked on the emulator.
 - Round watches (chalk, gabbro): three locals used only for the rectangular day/date text were unused on round and gave compiler warnings (SDK 4.47.3 keeps unused variables as warnings; whether CloudPebble's older toolchain made them errors is not verified). Moved them into the rect-only block. No visible change.
