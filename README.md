@@ -41,6 +41,8 @@ Implementation by Sterling Ely & Claude (Anthropic). Skeleton derived from [Radi
 
 The earliest recorded concept is from January 2026: place four custom numerals inside a round, traditional monogram. The Pebble adaptation and first glyph trial followed that initial concept. The scaffold preserved Radium 2’s ring and settings ideas, but the custom digit family was not completed. This repository documents the exploration, not a released watchface.
 
+The look Sterling was after: four tall digit columns set into the circle like the letters of a circle monogram, the outer digits taking the circle as their outer edge, bold white strokes on a dark disc. His Photoshop drafts, the AI image attempts and the rejected programmatic experiments are in [`docs/images/`](docs/images/README.md); the reasoning is in `PROJECT_CONTEXT.md` ("Design intent" and "Rejected approaches").
+
 ## Scaffold targets (not a device-test matrix)
 
 | Platform | Watch | Resolution | Colors |
