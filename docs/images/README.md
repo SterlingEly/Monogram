@@ -12,7 +12,7 @@ All dates are approximate: the images come from the design sessions of about Mar
 | `2026-03-chatgpt-mockup-8888.jpg` | ~2026-03 | ChatGPT image generation, prompted by Sterling | A good-looking one-off "8888" monogram (oval frame). The look worked; it could not be repeated consistently across digits. |
 | `2026-03-chatgpt-mockup-0000-9999.jpg` | ~2026-03 | ChatGPT image generation, prompted by Sterling | Attempt at the full digit set, 0000 to 9999. Sterling described these as "distorted": proportions and frames vary from digit to digit. |
 | `2026-03-claude-early-quadrant-concept.png` | ~2026-03 | Claude (Python/PIL) | The first throwaway concept: digits in a 2×2 grid with generic geometric numerals. Rejected; the layout is four columns in one row. Code: [`../wip/2026-03-quadrant-concept-scaffold.md`](../wip/2026-03-quadrant-concept-scaffold.md). |
-| `2026-03-claude-rejected-programmatic-attempts.png` | ~2026-03 | Claude (Python/PIL) | Contact sheet of 19 programmatic glyph attempts in order (rings, ovals, stretched A/B/C letterforms, parameter sweeps, "1111" crescents). All rejected; see `PROJECT_CONTEXT.md`, "Rejected approaches". Assembled 2026-12-03 from the chat's saved outputs. |
+| `2026-03-claude-rejected-programmatic-attempts.png` | ~2026-03 | Claude (Python/PIL) | Contact sheet of 19 programmatic glyph attempts in order (rings, ovals, stretched A/B/C letterforms, parameter sweeps, "1111" crescents). All rejected; see `PROJECT_CONTEXT.md`, "Rejected approaches". Assembled 2026-12-03 from the design sessions' saved outputs. |
 
 ## Not included
 
