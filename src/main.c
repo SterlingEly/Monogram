@@ -1,23 +1,45 @@
 #include <pebble.h>
 
 // ============================================================
-// MONOGRAM
-// Based on Radium 2. Overlay always visible (no shake/art mode).
-// Full radial tick ring in background (hours + minutes arcs).
-// Round: digits fill overlay circle, no day/date on face.
-// Rect:  digits in overlay circle, day/date above/below circle.
+// MONOGRAM — watch side (the whole face is this one file)
 //
-// TODO: replace placeholder LECO text with monogram digit bitmaps
-// once assets are designed (10 digits × 4 positions).
+// What it draws, back to front, on every redraw:
+//   1. Background fill.
+//   2. Tick ring (copied from Radium 2 in March 2026): minutes on the
+//      right half, clockwise from 12; hours on the left half, clockwise
+//      from 6. Lit ticks show elapsed time, unlit ticks the rest.
+//   3. Optional outer ring: battery on the right half, steps toward the
+//      daily goal on the left half, both filling up from 6 o'clock.
+//   4. Overlay circle in the center, always visible (Radium 2's
+//      shake/art-mode toggle was left out on purpose).
+//   5. Time inside the overlay; on rectangular watches also the day
+//      above the circle and the date below it. Round watches show no
+//      day/date (the digits were meant to fill the circle).
+//
+// Status: the project is DEFERRED (2026-10-24). The time is drawn with
+// a system font as a placeholder. The intended design (40 custom
+// monogram digit glyphs, 10 digits x 4 positions, outer digits curved
+// to the circle) was never finished; see PROJECT_CONTEXT.md.
+//
+// Settings arrive from the phone (src/pkjs/config.js) as AppMessage
+// keys declared in appinfo.json, and persist as one struct.
+// Units: pixels unless noted; angles are degrees clockwise from 12
+// o'clock, converted with DEG_TO_TRIGANGLE.
 // ============================================================
 
+// Persist key for the MonogramSettings struct. Never change it: a new
+// key would make every installed face forget its saved settings.
 #define SETTINGS_KEY      1
-#define DEFAULT_STEP_GOAL 10000
-#define RING_GAP          2    // px gap between outer ring and tick radials
-#define RING_THICK        6    // outer ring thickness in px
+#define DEFAULT_STEP_GOAL 10000  // steps/day; matches the config slider default
+#define RING_GAP          2      // px gap between outer ring and tick radials
+#define RING_THICK        6      // outer ring thickness in px
 
 // ============================================================
 // SETTINGS
+// One struct, saved whole with persist_write_data. The field order and
+// sizes are the storage format: adding, removing or reordering fields
+// changes what older saved data decodes to.
+// Colors are used on color watches only; B&W watches use InvertBW.
 // ============================================================
 typedef struct {
   // Text (2)
@@ -44,6 +66,10 @@ typedef struct {
 
 static MonogramSettings s_settings;
 
+// Factory defaults: white-on-black, minutes a step dimmer than hours on
+// color watches so the two halves of the tick ring read apart.
+// Note: config.js starts its Date & Day swatch at #aaaaaa while the
+// default here is white; see PROJECT_CONTEXT.md "Current state".
 static void prv_default_settings(void) {
   s_settings.BackgroundColor = GColorBlack;
   s_settings.OverlayBgColor  = GColorBlack;
@@ -79,6 +105,8 @@ static void prv_save_settings(void) {
   persist_write_data(SETTINGS_KEY, &s_settings, sizeof(s_settings));
 }
 
+// Defaults first, then overwrite with whatever was saved. On first run
+// nothing is stored, the read does nothing and the defaults stand.
 static void prv_load_settings(void) {
   prv_default_settings();
   persist_read_data(SETTINGS_KEY, &s_settings, sizeof(s_settings));
@@ -88,17 +116,21 @@ static void prv_load_settings(void) {
 // STATE
 // ============================================================
 static Window *s_window;
-static Layer  *s_canvas_layer;
+static Layer  *s_canvas_layer;   // the whole face is drawn in this one layer
 
-static int  s_hour    = 0;
-static int  s_minute  = 0;
-static int  s_battery = 100;
-static int  s_steps   = 0;
+// Latest values from the event handlers; draw_layer only reads them.
+static int  s_hour    = 0;       // 0-23
+static int  s_minute  = 0;       // 0-59
+static int  s_battery = 100;     // percent
+static int  s_steps   = 0;       // today's step count (0 without health)
 
-static char s_time_buffer[8];
-static char s_day_buffer[12];
-static char s_date_buffer[10];
+// Text buffers, sized for the longest string each can hold:
+static char s_time_buffer[8];    // "23:59" + NUL
+static char s_day_buffer[12];    // "WEDNESDAY" + NUL
+static char s_date_buffer[10];   // "SEP 30" + NUL
 
+// One reusable triangle path for draw_wedge (rect watches only; round
+// watches use graphics_fill_radial). Created in window_load.
 static GPoint    s_tri_pts[3];
 static GPathInfo s_tri_info = { .num_points = 3, .points = s_tri_pts };
 static GPath    *s_tri_path = NULL;
@@ -121,6 +153,10 @@ static const char *get_month_abbr(int mon) {
   return (mon >= 0 && mon < 12) ? months[mon] : "";
 }
 
+// Fill a thin triangle from the screen center out to `radius`, between
+// trig angles a1 and a2. On rectangular screens the triangle runs past
+// the edges and is clipped there, so a tick reaches the screen edge at
+// every angle. This is how Radium 2 draws rect ticks without arcs.
 static void draw_wedge(GContext *ctx, int cx, int cy, int radius,
                        int32_t a1, int32_t a2) {
   s_tri_pts[0] = GPoint(cx, cy);
@@ -134,6 +170,9 @@ static void draw_wedge(GContext *ctx, int cx, int cy, int radius,
 // ============================================================
 // DRAW
 // ============================================================
+// The update proc for the single canvas layer: draws the entire face.
+// Uses the unobstructed bounds, so the layout moves up when a Timeline
+// Quick View covers the bottom of the screen.
 static void draw_layer(Layer *layer, GContext *ctx) {
   GRect bounds = layer_get_unobstructed_bounds(layer);
   int w  = bounds.size.w;
@@ -149,7 +188,9 @@ static void draw_layer(Layer *layer, GContext *ctx) {
 
   // ----------------------------------------------------------
   // EFFECTIVE COLORS
-  // B&W: InvertBW swaps black/white.
+  // B&W watches (aplite, diorite, flint) ignore the 12 color settings
+  // and use fixed white/gray on black; InvertBW swaps black and white.
+  // Color watches (basalt, chalk, emery, gabbro) use the settings.
   // ----------------------------------------------------------
 #if defined(PBL_BW)
   GColor bw_lit    = s_settings.InvertBW ? GColorBlack     : GColorWhite;
@@ -181,22 +222,32 @@ static void draw_layer(Layer *layer, GContext *ctx) {
   GColor col_obg   = s_settings.OverlayBgColor;
 #endif
 
+  // With the outer ring on, the tick ring is inset by ring + gap.
   bool show_ring = s_settings.ShowRing;
   int inset = show_ring ? (RING_THICK + RING_GAP) : 0;
   GRect tick_rect = GRect(inset, inset, w - 2*inset, h - 2*inset);
   int inner_short = (tick_rect.size.w < tick_rect.size.h)
                     ? tick_rect.size.w : tick_rect.size.h;
 
-  // Tick thickness: background element, so moderately thin
+  // Radial length of the round tick marks (px), as a fraction of the
+  // inset circle's diameter, so it scales with the screen. The /164
+  // ratios were carried over from Radium 2 unchanged; their tuning
+  // history is not recorded in this repo. Only the round branch draws
+  // with this value: rect ticks are clipped wedges (see draw_wedge).
 #if defined(PBL_ROUND)
-  int tick_thick = (h > 180) ? inner_short * 36 / 164
-                             : inner_short * 18 / 164;
+  int tick_thick = (h > 180) ? inner_short * 36 / 164   // gabbro (260 px)
+                             : inner_short * 18 / 164;  // chalk (180 px)
 #else
   int tick_thick = inner_short * 19 / 164;
 #endif
 
+  // Rect wedge length: longer than the screen's half-diagonal is all
+  // that matters (the wedge is clipped at the edges).
   int radius = ((w > h) ? w : h) - RING_THICK - 1;
 
+  // Inherited from Radium 2. Every shape below is filled, never
+  // stroked, so the stroke width and stroke colors set in this
+  // function do not change what is drawn.
   graphics_context_set_stroke_width(ctx, 0);
 
   // ----------------------------------------------------------
@@ -206,10 +257,23 @@ static void draw_layer(Layer *layer, GContext *ctx) {
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
 
   // ----------------------------------------------------------
-  // TICK MARKS (identical logic to Radium 2)
+  // TICK MARKS
+  // Copied from Radium 2 in March 2026. Radium 2 has changed since
+  // (per-platform ring and gap geometry, November 2026); those changes
+  // were not ported here.
+  //
+  // Angle layout (degrees from 12 o'clock, clockwise):
+  //   Minutes, right half: 12 groups of 5, one group per 15 deg,
+  //     starting at 3 deg. Each group spans 9 deg; the 6 deg between
+  //     groups stay background.
+  //   Hours, left half: 12 slots per 15 deg starting at 183 deg (just
+  //     past 6 o'clock), each 9 deg wide. In 24h mode each slot is two
+  //     hours: two 3 deg halves with a 3 deg gap between them.
   // ----------------------------------------------------------
   if (!is_round) {
-    // RECT
+    // RECT (aplite, basalt, diorite, emery, flint): clipped wedges.
+    // Color watches draw each 9 deg group solid, then cut four 1 deg
+    // background gaps into it to make five 1 deg minute ticks.
     int filled_groups = s_minute / 5;
     int partial_min   = s_minute % 5;
 
@@ -251,7 +315,9 @@ static void draw_layer(Layer *layer, GContext *ctx) {
     }
 #endif
 
-    // Minutes — partial group
+    // Minutes — partial group: draw it unlit with its gaps, then light
+    // one tick per elapsed minute. B&W watches have no gaps, so each lit
+    // tick is drawn 2 deg wide to stay visible as a solid run.
     if (partial_min > 0) {
       int a = 3 + 15*filled_groups;
       graphics_context_set_fill_color(ctx, col_dmin);
@@ -277,7 +343,12 @@ static void draw_layer(Layer *layer, GContext *ctx) {
       }
     }
 
-    // Hours
+    // Hours, lit through the current hour. 12h: one slot per hour, all
+    // 12 lit at 12 o'clock (the `?: 12` turns 0 into 12). 24h: one slot
+    // per two hours, each half one hour, so 00:xx lights the first half
+    // of slot 0 and 23:xx lights everything.
+    // Color watches cut a 1 deg gap at each slot's end and, in 24h, the
+    // 3 deg gap between halves; B&W watches skip the cuts.
     bool is_24h = clock_is_24h_style();
     int filled_slots = is_24h ? (s_hour / 2) : ((s_hour % 12) ?: 12);
     int filled_half  = s_hour % 2;
@@ -340,7 +411,9 @@ static void draw_layer(Layer *layer, GContext *ctx) {
 #endif
 
   } else {
-    // ROUND
+    // ROUND (chalk, gabbro): true arcs with graphics_fill_radial. Each
+    // minute tick is 1 deg wide, 2 deg apart; every group of five
+    // skips 5 deg more, so minute i starts at 3 + 2i + 5*(i/5) deg.
     graphics_context_set_fill_color(ctx, col_dmin);
     for (int i = 0; i < 60; i++) {
       int a = 3 + 2*i + 5*(i/5);
@@ -407,7 +480,8 @@ static void draw_layer(Layer *layer, GContext *ctx) {
   }
 
   // ----------------------------------------------------------
-  // INNER GAP STRIP (rect only) — separates ticks from outer ring
+  // INNER GAP STRIP (rect only) — the wedges run to the screen edge,
+  // so paint a background frame where the outer ring and its gap go.
   // ----------------------------------------------------------
 #if !defined(PBL_ROUND)
   if (show_ring) {
@@ -422,6 +496,15 @@ static void draw_layer(Layer *layer, GContext *ctx) {
 
   // ----------------------------------------------------------
   // OUTER RING: battery (right) + steps (left)
+  // Both halves fill upward from 6 o'clock toward 12. Round: two
+  // 174 deg arcs (3-177 and 183-357) with 6 deg gaps at 12 and 6.
+  // Rect: each half is a path along the screen edge, meant to run
+  // bottom (from the center out), side (bottom to top), top (from the
+  // corner in). The steps half does this. The battery half's bottom
+  // and top runs fill in the opposite direction (bottom from the
+  // corner, top from the center); likely a bug, left as found because
+  // it changes the look. Listed in PROJECT_CONTEXT.md.
+  // Steps show progress toward StepGoal, capped at 100%.
   // ----------------------------------------------------------
   if (show_ring) {
     int step_pct = (s_settings.StepGoal > 0)
@@ -449,9 +532,9 @@ static void draw_layer(Layer *layer, GContext *ctx) {
       }
     } else {
       int t      = RING_THICK;
-      int gap    = 5;
-      int half_w = cx - gap;
-      int total  = half_w + h + half_w;
+      int gap    = 5;               // px left empty each side of center, top and bottom
+      int half_w = cx - gap;        // length of one top/bottom run
+      int total  = half_w + h + half_w;  // full path length of one half
 
       graphics_context_set_fill_color(ctx, col_bg);
       graphics_fill_rect(ctx, GRect(0,   0,   w, t), 0, GCornerNone);
@@ -508,7 +591,11 @@ static void draw_layer(Layer *layer, GContext *ctx) {
   }
 
   // ----------------------------------------------------------
-  // OVERLAY CIRCLE
+  // OVERLAY CIRCLE — radius in px (graphics_fill_circle draws 2r+1).
+  // Round: 110 on gabbro (260 px), 76 on chalk (180 px).
+  // Rect: 64 on emery (200 px wide), 58 on 144 px watches.
+  // The 58 in the round branch is a fallback for a smaller round
+  // screen; no current platform uses it.
   // ----------------------------------------------------------
   int overlay_r = is_round
     ? ((w >= 260) ? 110 : (w >= 180) ? 76 : 58)
@@ -519,11 +606,13 @@ static void draw_layer(Layer *layer, GContext *ctx) {
 
   // ----------------------------------------------------------
   // OVERLAY CONTENT
-  // Placeholder: LECO time text. TODO: replace with monogram digit bitmaps.
+  // Placeholder: the time in a system font (LECO 36). The intended
+  // monogram digit glyphs were never made; the project is deferred, so
+  // this placeholder is the final state unless it is revived.
   // ----------------------------------------------------------
-  int time_h  = 40;
-  int small_h = 18;
-  int spacing = 3;
+  int time_h  = 40;   // px, text box height for LECO 36
+  int small_h = 18;   // px, Gothic 18 line height for day and date
+  int spacing = 3;    // px between the circle and the day/date lines
 
   graphics_context_set_text_color(ctx, col_fg);
   graphics_draw_text(ctx, s_time_buffer,
@@ -549,7 +638,12 @@ static void draw_layer(Layer *layer, GContext *ctx) {
 
 // ============================================================
 // EVENT HANDLERS
+// Each handler stores its value and marks the canvas dirty; all
+// drawing happens in draw_layer.
 // ============================================================
+
+// Once a minute (and once at startup): store the time and format the
+// three text strings. 12h shows 1-12, zero-padded like 24h ("09:05").
 static void tick_handler(struct tm *t, TimeUnits units_changed) {
   s_hour   = t->tm_hour;
   s_minute = t->tm_min;
@@ -566,6 +660,8 @@ static void battery_handler(BatteryChargeState state) {
   layer_mark_dirty(s_canvas_layer);
 }
 
+// Steps: only on watches with health (every platform except aplite and
+// flint). Unavailable data counts as 0, so the steps half stays unlit.
 #if defined(PBL_HEALTH)
 static void update_steps(void) {
   HealthServiceAccessibilityMask mask = health_service_metric_accessible(
@@ -579,6 +675,9 @@ static void health_handler(HealthEventType event, void *context) {
 }
 #endif
 
+// Settings from the phone. The config page sends all 15 keys at once;
+// colors arrive as 0xRRGGBB integers, toggles as 0/1. Missing keys keep
+// their current value. The whole struct is saved after every message.
 static void inbox_received(DictionaryIterator *iter, void *context) {
   Tuple *t;
   // Text
@@ -622,6 +721,8 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
 
 // ============================================================
 // WINDOW / APP LIFECYCLE
+// Everything created in window_load is destroyed in window_unload;
+// every service subscribed in init is unsubscribed in deinit.
 // ============================================================
 static void window_load(Window *window) {
   Layer *root = window_get_root_layer(window);
@@ -644,8 +745,9 @@ static void init(void) {
     .load   = window_load,
     .unload = window_unload,
   });
-  window_stack_push(s_window, true);
+  window_stack_push(s_window, true);  // runs window_load before returning
 
+  // Fill the buffers now so the first frame shows the real time.
   time_t now = time(NULL);
   tick_handler(localtime(&now), MINUTE_UNIT);
 
@@ -657,6 +759,8 @@ static void init(void) {
   update_steps();
 #endif
   app_message_register_inbox_received(inbox_received);
+  // Inbox 512 bytes: enough for the 15 settings keys in one message.
+  // Outbox 64: the watch never sends anything.
   app_message_open(512, 64);
 }
 

@@ -1,3 +1,20 @@
+// ============================================================
+// MONOGRAM — settings page builder (PebbleKit JS module)
+//
+// buildUrl(platform, currentSettings) returns the whole settings page
+// as a data: URL (HTML, CSS and script in one string), so the page
+// needs no web hosting and works offline.
+//   platform:        'bw' or 'color' (from index.js)
+//   currentSettings: the last saved settings object, or null
+//
+// The page has 24 color presets, 12 color slots arranged in a cascade
+// (one swatch can set a whole group: Lit -> Time Ticks -> Hours), the
+// B&W invert toggle, the outer-ring toggle and the step-goal slider.
+// Save sends all 15 keys back through pebblejs://close. The key names
+// in save() must match appinfo.json and main.c exactly.
+// Adapted from Radium 2's settings page (March 2026), minus Radium's
+// overlay-mode section.
+// ============================================================
 module.exports = {
   buildUrl: function(platform, currentSettings) {
 
@@ -48,7 +65,8 @@ module.exports = {
     ];
 
     // -------------------------------------------------------------------------
-    // PALETTE
+    // PALETTE: the 64 colors a Pebble color screen can show (2 bits per
+    // channel), with their SDK names shown as tooltips in the picker.
     // -------------------------------------------------------------------------
     var palette = [
       '#000000','#555555','#aaaaaa','#ffffff','#550000','#aa5555','#aa0000','#ffaaaa',
@@ -79,6 +97,7 @@ module.exports = {
       '#ffff00':'GColorYellow','#ffff55':'GColorIcterine','#ffffaa':'GColorPastelYellow','#ffffff':'GColorWhite'
     };
 
+    // Data handed to the page's script as global variables.
     var platformData = 'var PLATFORM=' + JSON.stringify(platform || 'color') + ';'
       + 'var CURRENT=' + JSON.stringify(currentSettings || null) + ';';
     var presetsData = 'var PRESETS=' + JSON.stringify(presets) + ';';
@@ -89,6 +108,8 @@ module.exports = {
       { label: 'Light', presets: presets.slice(8,  16) },
       { label: 'Color', presets: presets.slice(16, 24) },
     ];
+    // Each preset tile: background = preset background, border = minute
+    // color, a small pip split hours/minutes when they differ.
     var presetsHtml = presetRows.map(function(row) {
       var rowItems = row.presets.map(function(p) {
         var i = presets.indexOf(p);
@@ -292,7 +313,10 @@ module.exports = {
       + '<script>'
       + platformData + presetsData + paletteData
 
-      // Color store — all 12 slots
+      // Color store — all 12 slots, starting at the page defaults; the
+      // saved settings (CURRENT) overwrite these in loadSettings().
+      // DateTextColor starts at #aaaaaa here but defaults to white on the
+      // watch; noted as an open item in PROJECT_CONTEXT.md.
       + 'var colors={'
       + 'BackgroundColor:"#000000",'
       + 'OverlayBgColor:"#000000",'
@@ -308,6 +332,8 @@ module.exports = {
       + 'DimStepsColor:"#555555"'
       + '};'
 
+      // Group swatch -> the slots it sets. A group swatch shows its slots
+      // as a split (two) or a four-way wheel (four).
       + 'var cascadeMap={'
       + '"LitAll":["LitHourColor","LitMinuteColor","LitBatteryColor","LitStepsColor"],'
       + '"LitTicks":["LitHourColor","LitMinuteColor"],'
@@ -366,6 +392,7 @@ module.exports = {
       + 'function initSwatches(){'
       + 'Object.keys(colors).forEach(function(k){updateSwatches(k,colors[k]);});}'
 
+      // Saved colors come back as integers; turn them into #rrggbb.
       + 'function loadSettings(){'
       + 'try{'
       + 'if(!CURRENT)return;'
@@ -377,6 +404,8 @@ module.exports = {
       + '});'
       + '}catch(e){}}'
 
+      // B&W watches: hide the color pickers, show Invert. The presets
+      // stay visible; on B&W they only change the hidden color slots.
       + 'function applyPlatform(){'
       + 'var isColor=(PLATFORM!=="bw");'
       + 'document.getElementById("color-section").style.display=isColor?"":"none";'
@@ -409,9 +438,12 @@ module.exports = {
       + 'updateSwatches("DimBatteryColor",p.dimB);'
       + 'updateSwatches("DimStepsColor",p.dimS);}'
 
+      // h(): "#rrggbb" -> 0xRRGGBB, the form main.c's GColorFromHEX reads.
+      // tog(): checkbox -> 1/0, the form main.c tests with == 1.
       + 'function h(hex){return parseInt(hex.slice(1),16);}'
       + 'function tog(id){return document.getElementById(id).checked?1:0;}'
 
+      // Send all 15 settings. Key names = appinfo.json messageKeys.
       + 'function save(){'
       + 'var s={'
       + 'TimeTextColor:h(colors.TimeTextColor),'
