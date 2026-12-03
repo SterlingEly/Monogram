@@ -57,7 +57,7 @@ The earliest located concept discussion is January 10, 2026; a round four-digit 
 - **DEFERRED as of 2026-10-24** (see Deferral Decision above).
 - **NOT in the app store** (as of March 2026; re-verified 2026-09-28)
 - **UUID is a placeholder** — it would have to be replaced before any submission.
-- Historical notes report a working scaffold. An exact fresh SDK build and a device test are separate verification steps. Overlay shows a `LECO_36_BOLD_NUMBERS` system-font placeholder instead of custom digit bitmaps.
+- The scaffold builds for all seven platforms with SDK 4.47.3 and runs on the emulator (2026-12-03); no device test. Overlay shows a `LECO_36_BOLD_NUMBERS` system-font placeholder instead of custom digit bitmaps.
 - Infrastructure is functional: radial tick ring, outer battery/steps ring, overlay circle sizing.
 - Was blocked on: 40 custom digit bitmap assets. Multiple AI/programmatic generation approaches were attempted and abandoned (see Known Traps). Sterling was designing these manually in Photoshop; that work stopped when the project was deferred.
 
@@ -81,7 +81,8 @@ SterlingEly/Monogram (main)
 ├── README.md
 ├── CHANGELOG.md         (fixes since the scaffold; no release has been made)
 ├── STORE_LISTING.md     (stub; deferred, no listing will be written unless revived)
-├── appinfo.json
+├── package.json         (manifest)
+├── wscript              (standard SDK build script)
 ├── docs/
 │   ├── images/          design drafts, AI mockups and rejected attempts (index: README.md)
 │   └── wip/             code that never reached src/ (rejected quadrant concept)
@@ -100,23 +101,25 @@ SterlingEly/Monogram (main)
 | `src/main.c` | The whole watch side, one file. `draw_layer` paints, back to front: background, tick ring (minutes right half, hours left half; clipped triangle wedges on rect, `graphics_fill_radial` arcs on round), inner gap strip (rect), outer battery/steps ring, overlay circle, placeholder time text, and on rect the day above and date below the circle. Event handlers (minute tick, battery, health, AppMessage) only store values and mark the layer dirty. Settings are one `MonogramSettings` struct persisted under `SETTINGS_KEY` 1. |
 | `src/pkjs/index.js` | Phone side. Opens the settings page (passing B&W vs color and the last saved settings from `localStorage` key `monogram_settings`) and sends the page's result to the watch. |
 | `src/pkjs/config.js` | Builds the settings page as one `data:` URL: 24 presets in three rows, 12 color slots in a Lit / Unlit / Text / Base cascade, B&W invert, ring toggle, step-goal slider (1,000–30,000, default 10,000). `save()` sends all 15 message keys. |
-| `appinfo.json` | Manifest: placeholder UUID, version 1.0, seven target platforms, `configurable` + `health`, the 15 `messageKeys`. No `resources` block (CloudPebble rule). |
+| `package.json` | Manifest: placeholder UUID, version 1.0, seven target platforms, `configurable` + `health`, the `Health` permission, the 15 `messageKeys`. Empty `resources.media` (CloudPebble rule). Converted on 2026-12-03 from the 2015-style `appinfo.json`, same values and key order. |
+| `wscript` | The standard SDK build script: builds `src/**/*.c` for each platform and bundles `src/pkjs/index.js`. |
 
-There is no `wscript` or `package.json`: the project was built on CloudPebble, which supplies its own. A local build with a current SDK needs a converted project (see "Rebuild and historical limits").
+Build locally with `pebble build` (current SDK). CloudPebble also reads `package.json`.
 
 ---
 
 ## Build / Deployment Rules
 *(Stable, CRITICAL)*
 
-1. **No `resources/media` block** in `appinfo.json` — causes "Unsupported published resource type" errors.
+1. **Keep `resources.media` empty** in `package.json` — entries cause "Unsupported published resource type" errors.
 2. **Menu icons** must be added via the CloudPebble UI directly, not via GitHub import.
 3. **No tilde (`~`) in resource filenames** — breaks CloudPebble's GitHub import.
 4. CloudPebble imports from the GitHub `main` branch.
 5. C source must live at the flat path `src/main.c` (not nested `src/c/main.c`) — nested paths break CloudPebble import validation.
 6. **Replace the placeholder UUID before any store submission.**
 7. CloudPebble re-import fails if duplicate source files exist at different paths — delete before re-import.
-8. CloudPebble compiles with `-Wall -Werror`: a variable that one platform never uses fails that platform's build. Locals used only on rect must live inside the `#if !defined(PBL_ROUND)` block (fixed 2026-12-03 for the day/date text; before that the chalk and gabbro builds would have failed).
+8. Keep locals used only on rect inside the `#if !defined(PBL_ROUND)` block, so round builds stay free of unused-variable warnings (done 2026-12-03 for the day/date text). The SDK builds with `-Werror` but `-Wno-error=unused-variable`, so these were warnings, never build failures.
+9. **`messageKeys`: append only, never reorder.** The SDK numbers them in array order, so moving one changes its number on the watch.
 
 ### GitHub MCP notes (for AI collaborators)
 - `push_files` sends **empty content** — do not use it. Use `create_or_update_file` with actual inline content.
@@ -155,7 +158,6 @@ int overlay_r = is_round
 
 ### Current placeholder rendering (never replaced)
 ```c
-// TODO: replace with monogram digit bitmaps
 graphics_draw_text(ctx, s_time_buffer,
   fonts_get_system_font(FONT_KEY_LECO_36_BOLD_NUMBERS),
   GRect(0, cy - time_h/2 - 2, w, time_h+4),
@@ -169,7 +171,7 @@ graphics_draw_text(ctx, s_time_buffer,
 
 ### Implementation path for digit rendering (decision never made)
 - **Option A:** Continue in C, load bitmaps via `gbitmap_create_with_resource()`
-- **Option B (Sterling's stated preference):** Rebuild digit rendering in the JavaScript/Alloy SDK (Moddable XS engine, ES2025). Significant architectural shift from the current C implementation. *(Note added 2026-12-03: during the design sessions, Claude proposed the JS route after the CloudPebble / Round 2 / pure-JavaScript SDK announcement; Sterling welcomed it ("Awesome!") but never chose it. Treat it as a leaning, not a decision.)*
+- **Option B (a leaning, not chosen):** Rebuild digit rendering in the JavaScript/Alloy SDK (Moddable XS engine, ES2025). Significant architectural shift from the current C implementation. *(Note added 2026-12-03: during the design sessions, Claude proposed the JS route after the CloudPebble / Round 2 / pure-JavaScript SDK announcement; Sterling welcomed it ("Awesome!") but never chose it. Treat it as a leaning, not a decision.)*
 - If revived, the preferred path is now to branch off TallBoy's vector-drawn digit approach instead (see Deferral Decision).
 
 ---
@@ -182,9 +184,9 @@ graphics_draw_text(ctx, s_time_buffer,
 - **SETTINGS_KEY:** 1
 - **Capabilities:** `configurable`, `health`
 - **Target platforms:** aplite, basalt, chalk, diorite, emery, flint, gabbro
-- **`src/main.c`:** last changed 2026-12-03 (comments and the round-build fix; the March 2026 SHA `2d509fa9…` listed here before is out of date). Check the live tree rather than a recorded SHA.
+- **`src/main.c`:** last changed 2026-12-03 (comments, the unused-locals cleanup and the manifest conversion; the March 2026 SHA `2d509fa9…` listed here before is out of date). Check the live tree rather than a recorded SHA.
 
-### messageKeys (15 total, indices 0–14)
+### messageKeys (15 total, in this order; append only, never reorder)
 ```
 TimeTextColor(0), DateTextColor(1),
 LitHourColor(2), LitMinuteColor(3), LitBatteryColor(4), LitStepsColor(5),
@@ -219,7 +221,7 @@ typedef struct {
 | chalk    | Pebble Time Round | 180×180 round | color | Yes |
 | diorite  | Pebble 2 | 144×168 rect | B&W | Yes |
 | emery    | Pebble Time 2 | 200×228 rect | color | Yes |
-| flint    | Pebble 2 Duo | 144×168 rect | B&W | No |
+| flint    | Pebble 2 Duo | 144×168 rect | B&W | Yes |
 | gabbro   | Pebble Round 2 (Core Devices, 2026) | 260×260 round | color | Yes |
 
 `index.js` B&W platform list = `['aplite', 'diorite', 'flint']` — gabbro is intentionally excluded (it's color).
@@ -257,7 +259,7 @@ Lesson carried forward (Claude's, from Sterling's feedback): for ornamental lett
 ## Version history
 *(Live)*
 
-Monogram never had a release. `appinfo.json` says `1.0` / versionCode 1 with a placeholder UUID; that number was never public. Repo history:
+Monogram never had a release. The manifest says `1.0` / versionCode 1 with a placeholder UUID; that number was never public. Repo history:
 
 | Date | Commits | What changed |
 |---|---|---|
@@ -270,35 +272,35 @@ Monogram never had a release. `appinfo.json` says `1.0` / versionCode 1 with a p
 | 2026-10-24 | `36c0de0` … `73b777c` | **Deferred** (TallBoy on round covers ~90%); TODO frozen; status term "shelved" → "deferred". |
 | 2026-12-02 | `9723a8a` | Design lineage and frozen-scaffold limits clarified (Lumen audit). |
 | 2026-12-03 | `0304908`, `0b0a519`, `e49d821` | Design intent, rejected approaches, images, WIP and current state added from the design notes. |
-| 2026-12-03 | `784802e`, `f6aa98b`, `8e46d46` + docs | Code review, unbuilt: comments on every file; fix for round builds failing on unused rect-only locals; guard against damaged saved settings in `index.js`; `CHANGELOG.md` started. Still version 1.0 (no version bump). |
+| 2026-12-03 | `784802e`, `f6aa98b`, `8e46d46` + docs | Code review, unbuilt: comments on every file; rect-only locals moved so round builds have no unused-variable warnings; guard against damaged saved settings in `index.js`; `CHANGELOG.md` started. Still version 1.0 (no version bump). |
 
 ---
 
 ## Rebuild and historical limits
 
-The last scaffold consists of `appinfo.json`, the C face, and PebbleKit JS configuration split between `index.js` and `config.js`. The design goal, rendered placeholder, and rejected asset approaches are deliberately separated above. The checkout does not include a Photoshop source file, completed digit bitmaps, a local Waf build recipe, or release artwork. *(Corrected 2026-12-03: it now has exported images of Sterling's three Photoshop drafts and the AI attempts in `docs/images/`, recovered from the design sessions. The original January 2026 sketches are still unrecovered.)* On 2026-12-02 this checkout was rejected by the Pebble SDK 4.44 local CLI as outdated before any C or JS was compiled. This is a packaging limitation of the current tree, not a device result or a reason to reopen the project; the historical CloudPebble workflow has not been independently re-run. Do not fill those gaps with invented measurements or classify the placeholder as a completed implementation. Recovery of original designs is archival work; it does not reopen product development. Any authorized revival should start with TallBoy’s vector technique and test a tighter per-digit fit before considering a separate app, as Sterling decided.
+The last scaffold consists of the manifest (`appinfo.json` until 2026-12-03, now `package.json`), the C face, and PebbleKit JS configuration split between `index.js` and `config.js`. The design goal, rendered placeholder, and rejected asset approaches are deliberately separated above. The checkout does not include a Photoshop source file, completed digit bitmaps or release artwork (a local build recipe was added 2026-12-03). *(Corrected 2026-12-03: it now has exported images of Sterling's three Photoshop drafts and the AI attempts in `docs/images/`, recovered from the design sessions. The original January 2026 sketches are still unrecovered.)* On 2026-12-02 the SDK 4.44 CLI rejected the old `appinfo.json` layout before compiling; after the 2026-12-03 conversion to `package.json` it builds for all seven platforms on SDK 4.47.3 and runs on the emulator. That is a build result, not a device result or a reason to reopen the project. Do not fill those gaps with invented measurements or classify the placeholder as a completed implementation. Recovery of original designs is archival work; it does not reopen product development. Any authorized revival should start with TallBoy’s vector technique and test a tighter per-digit fit before considering a separate app, as Sterling decided.
 
 ## Current state and next steps
 *(Live, 2026-12-03. Start here if you are continuing Monogram.)*
 
 - **Status:** deferred since 2026-10-24. Nothing is in progress. Do not resume unless Sterling asks.
 - **Where the design work stopped (about March 2026):** Sterling had three Photoshop draft sets (A, 0, 1; [`docs/images/`](docs/images/README.md)) and had decided to draw all 40 position-specific digits himself, after AI and programmatic generation failed. Claude was to implement once the art existed (JS/Alloy SDK floated, not chosen). No further digits are known to exist.
-- **Last change to the code:** 2026-12-03, a review pass with no visible change: comments throughout, plus two small fixes (round builds failing on unused locals; settings page breaking on a damaged saved copy). See `CHANGELOG.md`. **Not built**: no Pebble SDK was available. Checks reached: `gcc -fsyntax-only -Wall` against stub SDK headers for rect color, rect B&W and round (clean); Node syntax check of both JS files; the settings page HTML is byte-identical; `index.js` handlers run in a fake PebbleKit JS harness. Before that the last code change was 2026-03-20 (platform table). The placeholder LECO font was never replaced. No emulator or device result exists; a 2026-12-02 SDK 4.44 build rejected the old project layout before compiling.
+- **Last change to the code:** 2026-12-03, a review pass with no visible change: comments throughout, plus two small fixes (unused-variable warnings on round; settings page breaking on a damaged saved copy). See `CHANGELOG.md`. Built for all seven platforms with SDK 4.47.3 after the manifest conversion (2026-12-03); it installs and draws on the basalt, chalk and aplite emulators. The settings page HTML is byte-identical; `index.js` handlers ran in a fake PebbleKit JS harness. Before that the last code change was 2026-03-20 (platform table). The placeholder LECO font was never replaced. No device result exists.
 - **Code outside `src/`:** the rejected quadrant concept in [`docs/wip/2026-03-quadrant-concept-scaffold.md`](docs/wip/2026-03-quadrant-concept-scaffold.md). Nothing else is unaccounted for.
 - **Found in the 2026-12-03 review and not fixed** (look or behavior changes are the designer's call; unverified on emulator):
   1. **Rect battery ring fills from the wrong ends.** The steps half fills bottom from the center out, then the side upward, then top from the corner in. The battery half fills its bottom run from the corner and its top run from the center, so it is not one continuous path. Fix would be to swap the x origins of the battery's bottom and top segments in `main.c`. Check whether Radium 2's current code has the same pattern before changing it.
   2. **Date text default differs between watch and page.** `main.c` defaults DateTextColor to white; `config.js` starts the Date & Day swatch at `#aaaaaa`, so the page shows grey until the first save. Which one was intended is not recorded.
   3. **Steps may not reset at midnight until the next movement event** (theory, untested): only `HealthEventMovementUpdate` is handled, not `HealthEventSignificantUpdate`.
-  4. **Health settings shown on aplite and flint**, which have no health: the step-goal slider does nothing there and the steps half of the ring stays empty.
+  4. **Health settings shown on aplite**, which has no health: the step-goal slider does nothing there and the steps half of the ring stays empty.
   5. **Quick View:** drawing uses the unobstructed bounds, but no unobstructed-area handlers are registered and the layout was never checked with a Timeline Quick View open (emulator check).
   6. **Tick ring geometry is the March 2026 Radium 2 copy.** Radium 2's November per-platform ring/gap changes were not ported.
-  7. **No local build recipe**: a current SDK needs a converted project (`package.json`, standard `wscript`).
+  7. ~~No local build recipe~~ — fixed 2026-12-03: converted to `package.json` and the standard `wscript`.
 - **Open questions:**
   1. Do Sterling's Photoshop sources (PSD) or more digit drafts exist? *(Sterling)*
   2. Bold ("AAAA"/"0000") or light ("1111") weight? Never settled. *(Sterling; moot while deferred)*
   3. Is the construction reading in "Design intent" (stroke grid, circle-clipped tops) what Sterling intended? *(Sterling)*
   4. C bitmaps vs JS/Alloy: undecided; superseded by "branch off TallBoy" if revived.
-- **Pending checks:** a real build of the 2026-12-03 code on all seven platforms (first step of any revival); emulator screenshots for items 1, 4 and 5 above. No device checks pending.
+- **Pending checks:** emulator screenshots for items 1, 4 and 5 above. (The 7-platform build was done 2026-12-03.) No device checks pending.
 - **Next step, if revived:** test a dynamic fit-to-circle bound in TallBoy's vector digits first (per the deferral decision); branch Monogram off TallBoy only if Sterling does not want that in TallBoy. Use Sterling's drafts and the construction notes as the target look.
 
 ## Current TODO

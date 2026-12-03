@@ -16,7 +16,7 @@ Sterling rejected the layout in the same session: the digits should be **four fu
 
 ## How it differs from main
 
-- Standalone `package.json` project, chalk only; main uses `appinfo.json` and all seven platforms.
+- Standalone `package.json` project, chalk only; main used `appinfo.json` (`package.json` since 2026-12-03) and all seven platforms.
 - It has a `resources.media` block, which the repo's CloudPebble rule forbids.
 - Its README calls chalk 260×260. That is wrong: chalk is 180×180; gabbro (Pebble Round 2) is 260×260.
 - No settings, rings, overlay or phone JS; main has the Radium-derived tick ring, outer ring and 15 message keys.

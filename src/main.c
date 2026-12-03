@@ -22,7 +22,7 @@
 // to the circle) was never finished; see PROJECT_CONTEXT.md.
 //
 // Settings arrive from the phone (src/pkjs/config.js) as AppMessage
-// keys declared in appinfo.json, and persist as one struct.
+// keys declared in package.json, and persist as one struct.
 // Units: pixels unless noted; angles are degrees clockwise from 12
 // o'clock, converted with DEG_TO_TRIGANGLE.
 // ============================================================
@@ -617,9 +617,7 @@ static void draw_layer(Layer *layer, GContext *ctx) {
     GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 
   // Rect: day above circle, date below circle. These locals live inside
-  // the rect-only block so round builds have no unused variables
-  // (CloudPebble builds with -Werror, which turns that warning into an
-  // error).
+  // the rect-only block so round builds have no unused-variable warnings.
 #if !defined(PBL_ROUND)
   int small_h = 18;   // px, Gothic 18 line height for day and date
   int spacing = 3;    // px between the circle and the day/date lines
@@ -666,8 +664,8 @@ static void battery_handler(BatteryChargeState state) {
   layer_mark_dirty(s_canvas_layer);
 }
 
-// Steps: only on watches with health (every platform except aplite and
-// flint). Unavailable data counts as 0, so the steps half stays unlit.
+// Steps: only on watches with health (every platform except aplite).
+// Unavailable data counts as 0, so the steps half stays unlit.
 #if defined(PBL_HEALTH)
 static void update_steps(void) {
   HealthServiceAccessibilityMask mask = health_service_metric_accessible(
