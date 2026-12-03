@@ -4,14 +4,14 @@
 
 ## What it was
 
-A throwaway Pebble C project that an AI collaborator (Claude) wrote in the Monogram design chat, before Sterling explained the intended layout. It drew the four time digits as 120×120 bitmaps in a **2×2 grid** (hours on top, minutes below, no colon), using ten generic geometric digit images (one set, not position-specific). Preview: [`../images/2026-03-claude-early-quadrant-concept.png`](../images/2026-03-claude-early-quadrant-concept.png).
+A throwaway Pebble C project that an AI collaborator (Claude) wrote during the design sessions, before Sterling explained the intended layout. It drew the four time digits as 120×120 bitmaps in a **2×2 grid** (hours on top, minutes below, no colon), using ten generic geometric digit images (one set, not position-specific). Preview: [`../images/2026-03-claude-early-quadrant-concept.png`](../images/2026-03-claude-early-quadrant-concept.png).
 
-Sterling rejected the layout in the same chat: the digits should be **four full-height columns in one row**, not corners ("Each number should probably be full height, not a corner. (4 columns, 1 row)"). The digit art was also far from the monogram style (see `PROJECT_CONTEXT.md`, "Rejected approaches").
+Sterling rejected the layout in the same session: the digits should be **four full-height columns in one row**, not corners ("Each number should probably be full height, not a corner. (4 columns, 1 row)"). The digit art was also far from the monogram style (see `PROJECT_CONTEXT.md`, "Rejected approaches").
 
 ## Provenance
 
 - Written about March 2026, in parallel with or just before the repo's own scaffold (`d36f108`, 2026-03-09, derived from Radium 2). It is **not based on any commit in this repo** and shares no code with `src/main.c`.
-- Recovered on 2026-12-03 from the chat's output folder (`monogram-face/`). The Python generators its README mentions (`generate_digits.py`, `create_preview.py`, `create_digit_grid.py`) were not in that folder and are lost. The ten digit PNGs survive only as the preview sheet linked above.
+- Recovered on 2026-12-03 from the design sessions' saved outputs (`monogram-face/`). The Python generators its README mentions (`generate_digits.py`, `create_preview.py`, `create_digit_grid.py`) were not in that folder and are lost. The ten digit PNGs survive only as the preview sheet linked above.
 - **Never built or tested** (no SDK build, emulator or device run is recorded).
 
 ## How it differs from main

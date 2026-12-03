@@ -12,6 +12,8 @@ A Pebble watchface concept built around custom monogram-style digit designs — 
 
 **Deferred (2026-10-24).** Superseded in practice by TallBoy. Not in any app store; no release is planned.
 
+Store listing: **none**. Monogram has never been published, so there is no store page to link; [`STORE_LISTING.md`](STORE_LISTING.md) records that status. Code changes since the scaffold are in [`CHANGELOG.md`](CHANGELOG.md).
+
 Why: TallBoy on round (Pebble Time Round, Pebble Round 2) already gets about 90% of the look Monogram was aiming for, without the 40 hand-drawn digit bitmaps this design needed.
 
 Revival path: if a future TallBoy technique can dynamically push every digit bound out to fit the circle even more tightly, in the way a true monogram does, Monogram would be **branched off TallBoy** rather than revived from this scaffold — unless the same fit can simply be added to TallBoy itself, in which case no separate face is needed.

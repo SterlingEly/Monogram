@@ -26,7 +26,7 @@ The earliest located concept discussion is January 10, 2026; a round four-digit 
 ---
 
 ## Design intent
-*(Stable; recorded 2026-12-03 from the Monogram design chat, about March 2026. Sterling decided the design; the "construction" notes are Claude's reading of his drafts, not a spec he wrote.)*
+*(Stable; recorded 2026-12-03 from the design notes, about March 2026. Sterling decided the design; the "construction" notes are Claude's reading of his drafts, not a spec he wrote.)*
 
 **The look.** A medallion: four tall time digits set *into* the round screen the way the letters of a circle monogram are set into their circle, not floating inside it. Reference: commercial circle-monogram lettering (stationery, embroidery, car decals). Sterling said those references "pretty much were my starting designs, just with letters". His own Photoshop drafts are in [`docs/images/`](docs/images/README.md) ("AAAA", "0000" with guides, "1111").
 
@@ -47,7 +47,7 @@ The earliest located concept discussion is January 10, 2026; a round four-digit 
 
 **Where it sits on the pretty/functional balance** (see the portfolio's "easy to read vs. artful" principle; placement is Claude's, the 90% verdict is Sterling's): time encoding is **ornamental but still digits**, more artful than TallBoy's plain tall digits and more readable than Radium's wedges; ambient channels are Radium 2's rings (tick ring, battery and steps); the precision path is the digits themselves, always visible (no overlay toggle). Sterling later judged that TallBoy on round gives "about 90% of what I was trying to do with monogram" (2026-10-24), which is why the face is deferred.
 
-**Sterling's reactions in the design chat (about March 2026),** all to AI-generated attempts, in order: "Haha that's just a circle" (arcs that formed a ring); "Wow. Not even close." (small edge ovals); "Dude! 😂" (quadrants again); "Baby steps, but this is closer." (first four-column layout); "Closer, but this is glacial."; on the letter tests: "Good approach but looks bad", "Yikes", "Not hugging the circle and so many more issues", "This isn't about tweaking yet, you need to get the basic look right … Waaaaaay off"; on parameter sweeps: "Those look all the same" and "These are not variations. They are a single bad version"; on a programmatic "1111": "Looks like crap, bud". On method: a programmatic generator is "purer but harder" and "more valuable once you lock it in", because 40 consistent variants are needed. His conclusion: "I need to design the digits myself. Then we'll see who can better turn it into a working face."
+**Sterling's reactions during the design sessions (about March 2026),** all to AI-generated attempts, in order: "Haha that's just a circle" (arcs that formed a ring); "Wow. Not even close." (small edge ovals); "Dude! 😂" (quadrants again); "Baby steps, but this is closer." (first four-column layout); "Closer, but this is glacial."; on the letter tests: "Good approach but looks bad", "Yikes", "Not hugging the circle and so many more issues", "This isn't about tweaking yet, you need to get the basic look right … Waaaaaay off"; on parameter sweeps: "Those look all the same" and "These are not variations. They are a single bad version"; on a programmatic "1111": "Looks like crap, bud". On method: a programmatic generator is "purer but harder" and "more valuable once you lock it in", because 40 consistent variants are needed. His conclusion: "I need to design the digits myself. Then we'll see who can better turn it into a working face."
 
 ---
 
@@ -79,6 +79,7 @@ This split applies throughout unless a specific section of this repo says otherw
 SterlingEly/Monogram (main)
 ├── PROJECT_CONTEXT.md   ← this file
 ├── README.md
+├── CHANGELOG.md         (fixes since the scaffold; no release has been made)
 ├── STORE_LISTING.md     (stub; deferred, no listing will be written unless revived)
 ├── appinfo.json
 ├── docs/
@@ -90,6 +91,18 @@ SterlingEly/Monogram (main)
         ├── config.js
         └── index.js
 ```
+
+### Code map
+*(Stable; added 2026-12-03)*
+
+| File | What it does |
+|---|---|
+| `src/main.c` | The whole watch side, one file. `draw_layer` paints, back to front: background, tick ring (minutes right half, hours left half; clipped triangle wedges on rect, `graphics_fill_radial` arcs on round), inner gap strip (rect), outer battery/steps ring, overlay circle, placeholder time text, and on rect the day above and date below the circle. Event handlers (minute tick, battery, health, AppMessage) only store values and mark the layer dirty. Settings are one `MonogramSettings` struct persisted under `SETTINGS_KEY` 1. |
+| `src/pkjs/index.js` | Phone side. Opens the settings page (passing B&W vs color and the last saved settings from `localStorage` key `monogram_settings`) and sends the page's result to the watch. |
+| `src/pkjs/config.js` | Builds the settings page as one `data:` URL: 24 presets in three rows, 12 color slots in a Lit / Unlit / Text / Base cascade, B&W invert, ring toggle, step-goal slider (1,000–30,000, default 10,000). `save()` sends all 15 message keys. |
+| `appinfo.json` | Manifest: placeholder UUID, version 1.0, seven target platforms, `configurable` + `health`, the 15 `messageKeys`. No `resources` block (CloudPebble rule). |
+
+There is no `wscript` or `package.json`: the project was built on CloudPebble, which supplies its own. A local build with a current SDK needs a converted project (see "Rebuild and historical limits").
 
 ---
 
@@ -103,6 +116,7 @@ SterlingEly/Monogram (main)
 5. C source must live at the flat path `src/main.c` (not nested `src/c/main.c`) — nested paths break CloudPebble import validation.
 6. **Replace the placeholder UUID before any store submission.**
 7. CloudPebble re-import fails if duplicate source files exist at different paths — delete before re-import.
+8. CloudPebble compiles with `-Wall -Werror`: a variable that one platform never uses fails that platform's build. Locals used only on rect must live inside the `#if !defined(PBL_ROUND)` block (fixed 2026-12-03 for the day/date text; before that the chalk and gabbro builds would have failed).
 
 ### GitHub MCP notes (for AI collaborators)
 - `push_files` sends **empty content** — do not use it. Use `create_or_update_file` with actual inline content.
@@ -155,7 +169,7 @@ graphics_draw_text(ctx, s_time_buffer,
 
 ### Implementation path for digit rendering (decision never made)
 - **Option A:** Continue in C, load bitmaps via `gbitmap_create_with_resource()`
-- **Option B (Sterling's stated preference):** Rebuild digit rendering in the JavaScript/Alloy SDK (Moddable XS engine, ES2025). Significant architectural shift from the current C implementation. *(Note added 2026-12-03: in the design chat, Claude proposed the JS route after the CloudPebble / Round 2 / pure-JavaScript SDK announcement; Sterling welcomed it ("Awesome!") but never chose it. Treat it as a leaning, not a decision.)*
+- **Option B (Sterling's stated preference):** Rebuild digit rendering in the JavaScript/Alloy SDK (Moddable XS engine, ES2025). Significant architectural shift from the current C implementation. *(Note added 2026-12-03: during the design sessions, Claude proposed the JS route after the CloudPebble / Round 2 / pure-JavaScript SDK announcement; Sterling welcomed it ("Awesome!") but never chose it. Treat it as a leaning, not a decision.)*
 - If revived, the preferred path is now to branch off TallBoy's vector-drawn digit approach instead (see Deferral Decision).
 
 ---
@@ -168,7 +182,7 @@ graphics_draw_text(ctx, s_time_buffer,
 - **SETTINGS_KEY:** 1
 - **Capabilities:** `configurable`, `health`
 - **Target platforms:** aplite, basalt, chalk, diorite, emery, flint, gabbro
-- **`src/main.c` SHA (last verified):** `2d509fa9f7ed33a5a35c16aa0e9c48c66a531ba0`
+- **`src/main.c`:** last changed 2026-12-03 (comments and the round-build fix; the March 2026 SHA `2d509fa9…` listed here before is out of date). Check the live tree rather than a recorded SHA.
 
 ### messageKeys (15 total, indices 0–14)
 ```
@@ -215,17 +229,17 @@ typedef struct {
 ## Known Bugs / Known Traps
 *(Frozen at deferral)*
 
-- No functional bugs logged — the app never became feature-complete (digit rendering stayed a font placeholder).
+- The app never became feature-complete (digit rendering stayed a font placeholder). The 2026-12-03 code review found and fixed two small bugs and listed the rest under "Current state and next steps" (corrected: this line said "no functional bugs logged" before that review).
 - Three prior approaches to generating the 40 digit assets were tried and abandoned:
   1. **Programmatic SVG/canvas generation** — couldn't capture the organic curves/proportions of real monogram letterforms, especially the outer-edge circle curvature.
   2. **AI image generation** — produced appealing individual digits but couldn't be made visually consistent across all 40 variants.
-  3. **Systematic template approaches** — repeatedly failed on the outer-edge curvature specifically; see chat history for the extended (and largely unsuccessful) iteration log. *(2026-12-03: that log is now summarized under "Rejected approaches" below, with the images in `docs/images/`.)*
+  3. **Systematic template approaches** — repeatedly failed on the outer-edge curvature specifically; the extended (and largely unsuccessful) iteration log is in the design notes. *(2026-12-03: that log is now summarized under "Rejected approaches" below, with the images in `docs/images/`.)*
 - See Build/Deployment Rules above for CloudPebble-specific traps (resource blocks, tildes, nested source paths).
 
 ---
 
 ## Rejected approaches
-*(Stable; exported 2026-12-03 from the Monogram design chat, about March 2026)*
+*(Stable; recorded 2026-12-03 from the design notes, about March 2026)*
 
 | Approach | Who | What happened | Why rejected |
 |---|---|---|---|
@@ -233,7 +247,7 @@ typedef struct {
 | **Programmatic glyphs by stretching ordinary letterforms** (Python/PIL: polygons for strokes, arcs for bowls, rectangles with cut-out counters) | Claude | 19 attempts, first on "0000", then on "ABC" copied from a reference ([contact sheet](docs/images/2026-03-claude-rejected-programmatic-attempts.png)). Results: a plain ring; tiny ovals; thin columns; letters bleeding past the circle; circle-edge polygons that filled whole crescents black. | Started from a conventional font and squeezed it into columns, instead of building glyphs from the circle (strokes on a grid, tops and bottoms clipped by the circle; see "Design intent"). The basic look never matched, so tuning could not help. |
 | **Parameter sweeps as "iteration"** (3, 5, 20 and 50 variants of stroke, width and spacing) | Claude | Sterling asked for autonomous self-correction; the sweeps produced batches of near-identical images. | Varying numbers on a wrong structure is not iterating. Sterling: "These are not variations. They are a single bad version". |
 | **AI image generation** | Sterling, using ChatGPT | Good-looking one-offs (`2026-03-chatgpt-mockup-8888.jpg`); a full 0000–9999 set came out "distorted" ([image](docs/images/2026-03-chatgpt-mockup-0000-9999.jpg)). | Could not be made consistent across 40 position-specific variants. |
-| **Image generation by Claude** | — | Considered at the end of the chat; Claude had no image-generation tool in that session. | Not available. |
+| **Image generation by Claude** | — | Considered at the end of the design sessions; the AI collaborator had no image-generation tool. | Not available. |
 | **40 hand-drawn bitmap glyphs** (Sterling in Photoshop) | Sterling | Three draft sets exist (A, 0, 1); the rest was never drawn. | Not rejected on merit; overtaken: TallBoy's vector digits on round reach about 90% of the look (deferral, 2026-10-24). |
 
 Lesson carried forward (Claude's, from Sterling's feedback): for ornamental lettering, first work out how the reference glyphs are *constructed*, and compare each render against the reference before changing parameters.
@@ -247,7 +261,7 @@ Monogram never had a release. `appinfo.json` says `1.0` / versionCode 1 with a p
 
 | Date | Commits | What changed |
 |---|---|---|
-| ~2026-03 (before 03-12) | none (chat only) | Design chat: reference monograms, rejected programmatic and AI attempts, Sterling's three Photoshop drafts, decision that Sterling draws the digits. |
+| ~2026-03 (before 03-12) | none (design sessions only) | Design sessions: reference monograms, rejected programmatic and AI attempts, Sterling's three Photoshop drafts, decision that Sterling draws the digits. |
 | 2026-03-08 to 03-09 | `0ab5a4a` … `a2740b5` | Scaffold from Radium 2: settings page, full tick ring, 15 keys, rect wedges via `gpath`; resources block removed; gabbro added; `messageKeys`. |
 | 2026-03-12 | `d3cdb0e` | Context seed for new threads. |
 | 2026-03-20 | `850b56b`, `0cb0ebc` | Platform table fixed: gabbro is 260×260 color round; flint is B&W. Last code-adjacent commits. |
@@ -255,27 +269,36 @@ Monogram never had a release. `appinfo.json` says `1.0` / versionCode 1 with a p
 | 2026-09-28 | `ea587a8` … `7ad8e8e` | Old context stubs and a test file removed; store status re-checked. |
 | 2026-10-24 | `36c0de0` … `73b777c` | **Deferred** (TallBoy on round covers ~90%); TODO frozen; status term "shelved" → "deferred". |
 | 2026-12-02 | `9723a8a` | Design lineage and frozen-scaffold limits clarified (Lumen audit). |
-| 2026-12-03 | this export | Design intent, rejected approaches, images, WIP and current state added from the design chat. |
+| 2026-12-03 | `0304908`, `0b0a519`, `e49d821` | Design intent, rejected approaches, images, WIP and current state added from the design notes. |
+| 2026-12-03 | `784802e`, `f6aa98b`, `8e46d46` + docs | Code review, unbuilt: comments on every file; fix for round builds failing on unused rect-only locals; guard against damaged saved settings in `index.js`; `CHANGELOG.md` started. Still version 1.0 (no version bump). |
 
 ---
 
 ## Rebuild and historical limits
 
-The last scaffold consists of `appinfo.json`, the C face, and PebbleKit JS configuration split between `index.js` and `config.js`. The design goal, rendered placeholder, and rejected asset approaches are deliberately separated above. The checkout does not include a Photoshop source file, completed digit bitmaps, a local Waf build recipe, or release artwork. *(Corrected 2026-12-03: it now has exported images of Sterling's three Photoshop drafts and the AI attempts in `docs/images/`, recovered from the design chat. The original January 2026 sketches are still unrecovered.)* On 2026-12-02 this checkout was rejected by the Pebble SDK 4.44 local CLI as outdated before any C or JS was compiled. This is a packaging limitation of the current tree, not a device result or a reason to reopen the project; the historical CloudPebble workflow has not been independently re-run. Do not fill those gaps with invented measurements or classify the placeholder as a completed implementation. Recovery of original designs is archival work; it does not reopen product development. Any authorized revival should start with TallBoy’s vector technique and test a tighter per-digit fit before considering a separate app, as Sterling decided.
+The last scaffold consists of `appinfo.json`, the C face, and PebbleKit JS configuration split between `index.js` and `config.js`. The design goal, rendered placeholder, and rejected asset approaches are deliberately separated above. The checkout does not include a Photoshop source file, completed digit bitmaps, a local Waf build recipe, or release artwork. *(Corrected 2026-12-03: it now has exported images of Sterling's three Photoshop drafts and the AI attempts in `docs/images/`, recovered from the design sessions. The original January 2026 sketches are still unrecovered.)* On 2026-12-02 this checkout was rejected by the Pebble SDK 4.44 local CLI as outdated before any C or JS was compiled. This is a packaging limitation of the current tree, not a device result or a reason to reopen the project; the historical CloudPebble workflow has not been independently re-run. Do not fill those gaps with invented measurements or classify the placeholder as a completed implementation. Recovery of original designs is archival work; it does not reopen product development. Any authorized revival should start with TallBoy’s vector technique and test a tighter per-digit fit before considering a separate app, as Sterling decided.
 
 ## Current state and next steps
 *(Live, 2026-12-03. Start here if you are continuing Monogram.)*
 
 - **Status:** deferred since 2026-10-24. Nothing is in progress. Do not resume unless Sterling asks.
 - **Where the design work stopped (about March 2026):** Sterling had three Photoshop draft sets (A, 0, 1; [`docs/images/`](docs/images/README.md)) and had decided to draw all 40 position-specific digits himself, after AI and programmatic generation failed. Claude was to implement once the art existed (JS/Alloy SDK floated, not chosen). No further digits are known to exist.
-- **Last change to the code:** 2026-03-20 (platform table). The placeholder LECO font was never replaced. No build, emulator or device result exists for the intended design; a 2026-12-02 SDK 4.44 build rejected the old project layout before compiling.
+- **Last change to the code:** 2026-12-03, a review pass with no visible change: comments throughout, plus two small fixes (round builds failing on unused locals; settings page breaking on a damaged saved copy). See `CHANGELOG.md`. **Not built**: no Pebble SDK was available. Checks reached: `gcc -fsyntax-only -Wall` against stub SDK headers for rect color, rect B&W and round (clean); Node syntax check of both JS files; the settings page HTML is byte-identical; `index.js` handlers run in a fake PebbleKit JS harness. Before that the last code change was 2026-03-20 (platform table). The placeholder LECO font was never replaced. No emulator or device result exists; a 2026-12-02 SDK 4.44 build rejected the old project layout before compiling.
 - **Code outside `src/`:** the rejected quadrant concept in [`docs/wip/2026-03-quadrant-concept-scaffold.md`](docs/wip/2026-03-quadrant-concept-scaffold.md). Nothing else is unaccounted for.
+- **Found in the 2026-12-03 review and not fixed** (look or behavior changes are the designer's call; unverified on emulator):
+  1. **Rect battery ring fills from the wrong ends.** The steps half fills bottom from the center out, then the side upward, then top from the corner in. The battery half fills its bottom run from the corner and its top run from the center, so it is not one continuous path. Fix would be to swap the x origins of the battery's bottom and top segments in `main.c`. Check whether Radium 2's current code has the same pattern before changing it.
+  2. **Date text default differs between watch and page.** `main.c` defaults DateTextColor to white; `config.js` starts the Date & Day swatch at `#aaaaaa`, so the page shows grey until the first save. Which one was intended is not recorded.
+  3. **Steps may not reset at midnight until the next movement event** (theory, untested): only `HealthEventMovementUpdate` is handled, not `HealthEventSignificantUpdate`.
+  4. **Health settings shown on aplite and flint**, which have no health: the step-goal slider does nothing there and the steps half of the ring stays empty.
+  5. **Quick View:** drawing uses the unobstructed bounds, but no unobstructed-area handlers are registered and the layout was never checked with a Timeline Quick View open (emulator check).
+  6. **Tick ring geometry is the March 2026 Radium 2 copy.** Radium 2's November per-platform ring/gap changes were not ported.
+  7. **No local build recipe**: a current SDK needs a converted project (`package.json`, standard `wscript`).
 - **Open questions:**
   1. Do Sterling's Photoshop sources (PSD) or more digit drafts exist? *(Sterling)*
   2. Bold ("AAAA"/"0000") or light ("1111") weight? Never settled. *(Sterling; moot while deferred)*
   3. Is the construction reading in "Design intent" (stroke grid, circle-clipped tops) what Sterling intended? *(Sterling)*
   4. C bitmaps vs JS/Alloy: undecided; superseded by "branch off TallBoy" if revived.
-- **Pending device checks:** none (nothing to test).
+- **Pending checks:** a real build of the 2026-12-03 code on all seven platforms (first step of any revival); emulator screenshots for items 1, 4 and 5 above. No device checks pending.
 - **Next step, if revived:** test a dynamic fit-to-circle bound in TallBoy's vector digits first (per the deferral decision); branch Monogram off TallBoy only if Sterling does not want that in TallBoy. Use Sterling's drafts and the construction notes as the target look.
 
 ## Current TODO
@@ -336,5 +359,6 @@ Sibling Pebble watchface/tool repositories by Sterling Ely. This section is a po
 - 2026-10-24: Marked inactive at Sterling's direction (TallBoy on round covers ~90% of the intent); added the decision section, froze TODO, README and STORE_LISTING updated to match.
 - 2026-10-24 (later): status term standardized from "shelved" to **deferred** portfolio-wide at Sterling's request; Deferral Decision wording, links and Related Projects updated.
 - 2026-12-02: design lineage and frozen-scaffold limits clarified (Lumen, `9723a8a`).
-- 2026-12-03: Claude exported the Monogram design chat (about March 2026, plus the July and December doc sessions): Design intent, Rejected approaches, Version history, Current state and next steps; Sterling's drafts, AI mockups and rejected attempts in `docs/images/`; the rejected quadrant scaffold in `docs/wip/`; `draw_text_stroked` question resolved; the Alloy "preference" clarified as a leaning.
+- 2026-12-03: Claude recorded the design notes (about March 2026, plus the July and December doc sessions): Design intent, Rejected approaches, Version history, Current state and next steps; Sterling's drafts, AI mockups and rejected attempts in `docs/images/`; the rejected quadrant scaffold in `docs/wip/`; `draw_text_stroked` question resolved; the Alloy "preference" clarified as a leaning.
+- 2026-12-03 (later): code review by Claude, unbuilt: comments in all source files, two small fixes, `CHANGELOG.md`, Code map, review findings under "Current state and next steps"; references to design conversations reworded as "design notes".
 - **Maintainers:** update the Live-marked sections as status changes; Stable sections should only change when the underlying design/architecture actually changes.

@@ -2,7 +2,7 @@
 
 Design and exploration images for the deferred Monogram face. None of these is a screenshot of the face running; the face never rendered its intended digits (the build still draws a LECO system-font placeholder).
 
-All dates are approximate: the images come from the Monogram design chat, which ran in about March 2026, before the repo's 2026-03-12 context seed (which already summarizes the failed attempts). Exact upload dates were not visible when this was exported on 2026-12-03.
+All dates are approximate: the images come from the design sessions of about March 2026, before the repo's 2026-03-12 context seed (which already summarizes the failed attempts). Exact upload dates were not visible when this was exported on 2026-12-03.
 
 | File | Date | By | What it shows |
 |---|---|---|---|
