@@ -118,7 +118,7 @@ Build locally with `pebble build` (current SDK). CloudPebble also reads `package
 5. C source must live at the flat path `src/main.c` (not nested `src/c/main.c`) — nested paths break CloudPebble import validation.
 6. **Replace the placeholder UUID before any store submission.**
 7. CloudPebble re-import fails if duplicate source files exist at different paths — delete before re-import.
-8. Keep locals used only on rect inside the `#if !defined(PBL_ROUND)` block, so round builds stay free of unused-variable warnings (done 2026-12-03 for the day/date text). The SDK builds with `-Werror` but `-Wno-error=unused-variable`, so these were warnings, never build failures.
+8. Keep locals used only on rect inside the `#if !defined(PBL_ROUND)` block, so round builds stay free of unused-variable warnings (done 2026-12-03 for the day/date text). SDK 4.47.3 builds with `-Werror` but `-Wno-error=unused-variable`, so there they are warnings. CloudPebble's older toolchain may have treated some unused-variable warnings as errors (Radium 2's spring 2026 build logs show an unused-but-set variable failing); not verified for this case, so keep the rule.
 9. **`messageKeys`: append only, never reorder.** The SDK numbers them in array order, so moving one changes its number on the watch.
 
 ### GitHub MCP notes (for AI collaborators)
