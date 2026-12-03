@@ -1,0 +1,53 @@
+{
+    "author": "Sterling Ely",
+    "dependencies": {},
+    "keywords": [],
+    "name": "monogram",
+    "pebble": {
+        "capabilities": [
+            "configurable",
+            "health"
+        ],
+        "displayName": "Monogram",
+        "enableMultiJS": true,
+        "messageKeys": [
+            "TimeTextColor",
+            "DateTextColor",
+            "LitHourColor",
+            "LitMinuteColor",
+            "LitBatteryColor",
+            "LitStepsColor",
+            "DimHourColor",
+            "DimMinuteColor",
+            "DimBatteryColor",
+            "DimStepsColor",
+            "BackgroundColor",
+            "OverlayBgColor",
+            "StepGoal",
+            "InvertBW",
+            "ShowRing"
+        ],
+        "projectType": "native",
+        "resources": {
+            "media": []
+        },
+        "sdkVersion": "3",
+        "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "emery",
+            "flint",
+            "gabbro"
+        ],
+        "uuid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "watchapp": {
+            "watchface": true
+        },
+        "usesPermissions": [
+            "Health"
+        ]
+    },
+    "version": "1.0.0"
+}

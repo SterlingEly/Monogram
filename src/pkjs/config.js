@@ -11,7 +11,7 @@
 // (one swatch can set a whole group: Lit -> Time Ticks -> Hours), the
 // B&W invert toggle, the outer-ring toggle and the step-goal slider.
 // Save sends all 15 keys back through pebblejs://close. The key names
-// in save() must match appinfo.json and main.c exactly.
+// in save() must match package.json and main.c exactly.
 // Adapted from Radium 2's settings page (March 2026), minus Radium's
 // overlay-mode section.
 // ============================================================
@@ -443,7 +443,7 @@ module.exports = {
       + 'function h(hex){return parseInt(hex.slice(1),16);}'
       + 'function tog(id){return document.getElementById(id).checked?1:0;}'
 
-      // Send all 15 settings. Key names = appinfo.json messageKeys.
+      // Send all 15 settings. Key names = package.json messageKeys.
       + 'function save(){'
       + 'var s={'
       + 'TimeTextColor:h(colors.TimeTextColor),'

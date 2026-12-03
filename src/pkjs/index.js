@@ -6,7 +6,7 @@
 // needed. The last saved settings are kept in the phone's localStorage
 // under 'monogram_settings' (never rename it: users would lose their
 // saved choices) and passed back to the page so it opens showing them.
-// The message keys sent here must match appinfo.json and main.c.
+// The message keys sent here must match package.json and main.c.
 // ============================================================
 var Settings = require('./config');
 
