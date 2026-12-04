@@ -4,6 +4,12 @@ Monogram has never been released (the project is deferred; the manifest still sa
 
 ## Unreleased
 
+### Changed (2026-12-04)
+- Settings page rebuilt on the shared settings kit (`src/pkjs/settings_kit.js`), the same layout, controls and color picker as Radium 2, TallBoy and Bar Graph 2. Same 24 presets, same color tree (Text, Lit, Unlit, Base), Invert on black & white, ring toggle and step-goal slider. Monogram's own theme: a white, heavy, spaced-out title.
+- `index.js` now passes the watch's platform name to the page (or nothing, when the phone can't say), and the page decides from it whether to show colors. Before, it passed "bw" or "color".
+- The presets are now hidden on black & white watches, like the color tree; they only set colors, which those watches don't draw.
+- What the page saves is unchanged: checked in a test harness against the old page, 40 cases (every platform, empty, partial and full saved settings), all 15 values identical.
+
 ### License (2026-12-03)
 - Added `LICENSE`: the code is GPL-3.0-or-later. Images and written material are CC BY-SA 4.0. Details in the README's "License" section. This replaces the README's earlier one-word "MIT" line, which had no license file behind it.
 

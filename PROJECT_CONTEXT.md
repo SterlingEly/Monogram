@@ -90,7 +90,8 @@ SterlingEly/Monogram (main)
     ├── main.c
     └── pkjs/
         ├── config.js
-        └── index.js
+        ├── index.js
+        └── settings_kit.js
 ```
 
 ### Code map
@@ -99,10 +100,11 @@ SterlingEly/Monogram (main)
 | File | What it does |
 |---|---|
 | `src/main.c` | The whole watch side, one file. `draw_layer` paints, back to front: background, tick ring (minutes right half, hours left half; clipped triangle wedges on rect, `graphics_fill_radial` arcs on round), inner gap strip (rect), outer battery/steps ring, overlay circle, placeholder time text, and on rect the day above and date below the circle. Event handlers (minute tick, battery, health, AppMessage) only store values and mark the layer dirty. Settings are one `MonogramSettings` struct persisted under `SETTINGS_KEY` 1. |
-| `src/pkjs/index.js` | Phone side. Opens the settings page (passing B&W vs color and the last saved settings from `localStorage` key `monogram_settings`) and sends the page's result to the watch. |
-| `src/pkjs/config.js` | Builds the settings page as one `data:` URL: 24 presets in three rows, 12 color slots in a Lit / Unlit / Text / Base cascade, B&W invert, ring toggle, step-goal slider (1,000–30,000, default 10,000). `save()` sends all 15 message keys. |
+| `src/pkjs/index.js` | Phone side. Opens the settings page (passing the watch's platform name and the last saved settings from `localStorage` key `monogram_settings`) and sends the page's result to the watch. |
+| `src/pkjs/config.js` | Builds the settings page as one `data:` URL from the shared kit: 24 presets in three rows and 12 color slots in a Text / Lit / Unlit / Base tree (color watches), Invert (black & white watches), ring toggle, step-goal slider (1,000–30,000, default 10,000). `save()` sends all 15 message keys. |
+| `src/pkjs/settings_kit.js` | The settings kit shared with Radium 2, TallBoy and Bar Graph 2 (identical copy in each repo): page layout, controls, color picker. Change it in all four repos together. |
 | `package.json` | Manifest: placeholder UUID, version 1.0, seven target platforms, `configurable` + `health`, the `Health` permission, the 15 `messageKeys`. Empty `resources.media` (CloudPebble rule). Converted on 2026-12-03 from the 2015-style `appinfo.json`, same values and key order. |
-| `wscript` | The standard SDK build script: builds `src/**/*.c` for each platform and bundles `src/pkjs/index.js`. |
+| `wscript` | The standard SDK build script: builds `src/**/*.c` for each platform and bundles every file in `src/pkjs/`, starting from `index.js`. |
 
 Build locally with `pebble build` (current SDK). CloudPebble also reads `package.json`.
 
@@ -285,7 +287,7 @@ The last scaffold consists of the manifest (`appinfo.json` until 2026-12-03, now
 
 - **Status:** deferred since 2026-10-24. Nothing is in progress. Do not resume unless Sterling asks.
 - **Where the design work stopped (about March 2026):** Sterling had three Photoshop draft sets (A, 0, 1; [`docs/images/`](docs/images/README.md)) and had decided to draw all 40 position-specific digits himself, after AI and programmatic generation failed. Claude was to implement once the art existed (JS/Alloy SDK floated, not chosen). No further digits are known to exist.
-- **Last change to the code:** 2026-12-03, a review pass with no visible change: comments throughout, plus two small fixes (unused-variable warnings on round; settings page breaking on a damaged saved copy). See `CHANGELOG.md`. Built for all seven platforms with SDK 4.47.3 after the manifest conversion (2026-12-03); it installs and draws on the basalt, chalk and aplite emulators. The settings page HTML is byte-identical; `index.js` handlers ran in a fake PebbleKit JS harness. Before that the last code change was 2026-03-20 (platform table). The placeholder LECO font was never replaced. No device result exists.
+- **Last change to the code:** 2026-12-04, the settings page moved to the shared settings kit so it matches the other faces (see `CHANGELOG.md`); saved values checked unchanged in a test harness; builds for all seven platforms. Before that, 2026-12-03, a review pass with no visible change: comments throughout, plus two small fixes (unused-variable warnings on round; settings page breaking on a damaged saved copy). See `CHANGELOG.md`. Built for all seven platforms with SDK 4.47.3 after the manifest conversion (2026-12-03); it installs and draws on the basalt, chalk and aplite emulators. The settings page HTML is byte-identical; `index.js` handlers ran in a fake PebbleKit JS harness. Before that the last code change was 2026-03-20 (platform table). The placeholder LECO font was never replaced. No device result exists.
 - **Code outside `src/`:** the rejected quadrant concept in [`docs/wip/2026-03-quadrant-concept-scaffold.md`](docs/wip/2026-03-quadrant-concept-scaffold.md). Nothing else is unaccounted for.
 - **Found in the 2026-12-03 review and not fixed** (look or behavior changes are the designer's call; unverified on emulator):
   1. **Rect battery ring fills from the wrong ends.** The steps half fills bottom from the center out, then the side upward, then top from the corner in. The battery half fills its bottom run from the corner and its top run from the center, so it is not one continuous path. Fix would be to swap the x origins of the battery's bottom and top segments in `main.c`. Check whether Radium 2's current code has the same pattern before changing it.
@@ -364,3 +366,4 @@ Sibling Pebble watchface/tool repositories by Sterling Ely. This section is a po
 - 2026-12-03: Claude recorded the design notes (about March 2026, plus the July and December doc sessions): Design intent, Rejected approaches, Version history, Current state and next steps; Sterling's drafts, AI mockups and rejected attempts in `docs/images/`; the rejected quadrant scaffold in `docs/wip/`; `draw_text_stroked` question resolved; the Alloy "preference" clarified as a leaning.
 - 2026-12-03 (later): code review by Claude, unbuilt: comments in all source files, two small fixes, `CHANGELOG.md`, Code map, review findings under "Current state and next steps"; references to design conversations reworded as "design notes".
 - **Maintainers:** update the Live-marked sections as status changes; Stable sections should only change when the underlying design/architecture actually changes.
+- 2026-12-04: settings page moved to the shared settings kit with the other faces (no change to saved values; Monogram stays deferred). Code map and tree updated.

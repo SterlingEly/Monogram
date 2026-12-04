@@ -10,20 +10,14 @@
 // ============================================================
 var Settings = require('./config');
 
-// Gear icon tapped in the Pebble app: work out whether the watch is
-// B&W (the page then hides color pickers and shows the invert toggle)
-// and open the page with the saved settings.
+// Gear icon tapped in the Pebble app: open the page with the watch's
+// platform name (the page hides the color pickers and shows Invert on the
+// black & white watches) and the saved settings.
 Pebble.addEventListener('showConfiguration', function() {
-  var platform = 'color';
+  var platform = '';  // unknown: the page shows the color settings
   try {
-    if (Pebble.getActiveWatchInfo) {
-      var info = Pebble.getActiveWatchInfo();
-      // The B&W watches. gabbro (Pebble Round 2) is color, so it is
-      // deliberately not in this list.
-      var bwPlatforms = ['aplite', 'diorite', 'flint'];
-      platform = (bwPlatforms.indexOf(info.platform) >= 0) ? 'bw' : 'color';
-    }
-  } catch(e) {}  // older phone apps lack getActiveWatchInfo: assume color
+    if (Pebble.getActiveWatchInfo) platform = Pebble.getActiveWatchInfo().platform || '';
+  } catch(e) {}  // older phone apps lack getActiveWatchInfo
   // A damaged saved copy must not stop the page from opening; fall back
   // to the page defaults instead.
   var saved = null;
