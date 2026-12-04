@@ -4,6 +4,10 @@ Monogram has never been released (the project is deferred; the manifest still sa
 
 ## Unreleased
 
+### Colors: the shared presets (2026-12-04)
+- The 24 Monogram-only presets are replaced by the 32 color schemes every face now shares (settings kit version 2), in four rows of eight in spectrum order: Dark, Light, Color and Special. Index 3 is Monogram's own Classic, its default look (white hours, gray minutes on black). Each scheme maps onto Monogram's 12 color slots; the date takes the scheme's info-line shade where it reads at 3:1 on the background, else white or black.
+- Watch code and saved settings are unchanged. Built for all seven platforms (SDK 4.47.3); every preset sent to the basalt emulator. Not tried on a phone or a watch.
+
 ### Changed (2026-12-04)
 - Settings page rebuilt on the shared settings kit (`src/pkjs/settings_kit.js`), the same layout, controls and color picker as Radium 2, TallBoy and Bar Graph 2. Same 24 presets, same color tree (Text, Lit, Unlit, Base), Invert on black & white, ring toggle and step-goal slider. Monogram's own theme: a white, heavy, spaced-out title.
 - `index.js` now passes the watch's platform name to the page (or nothing, when the phone can't say), and the page decides from it whether to show colors. Before, it passed "bw" or "color".

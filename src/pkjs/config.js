@@ -7,57 +7,41 @@
 //                    shows the color settings)
 //   currentSettings: the last saved settings object (colors as 0xRRGGBB integers, toggles 0/1), or null
 // The layout, controls and color picker come from settings_kit.js, which Radium 2, TallBoy and Bar Graph 2 share,
-// so the faces' settings pages look and work alike. This file holds what is Monogram's own: its 24 presets, its
-// 12 color slots in a cascade (one swatch can set a whole group: Lit -> Time Ticks -> Hours), the outer ring, the
-// step goal and its theme.
+// so the faces' settings pages look and work alike. This file holds what is Monogram's own: its presets (the
+// shared 32, mapped onto its colors), its 12 color slots in a cascade (one swatch can set a whole group:
+// Lit -> Time Ticks -> Hours), the outer ring, the step goal and its theme.
 // Save sends all 15 keys back. The key names in save() must match package.json and main.c exactly.
 // ============================================================
 var K = require('./settings_kit');
 
 // ------------------------------------------------------------
-// PRESETS. All 12 color slots per preset:
-//   bg, obg                    -- base (background, overlay background)
-//   timeText, dateText         -- text
-//   litH, litM, litB, litS     -- lit (hours, minutes, battery, steps)
-//   dimH, dimM, dimB, dimS     -- unlit (hours, minutes, battery, steps)
-// Cohesive monochromatic or analogous palettes, no rainbows, since the tick ring is a background element here.
-// (To be narrowed with the other faces' color schemes.)
+// PRESETS: the 32 shared themes in settings_kit.js (THEMES), the same set every face offers, in four rows (Dark,
+// Light, Color, Special). Index 3 is Monogram's own Classic (its default look, DEFAULT_COLORS below) in place of
+// the kit's. The theme fields map onto Monogram's 12 color slots:
+//   bg, obg                    -- background, overlay background
+//   timeText = tt              -- white on dark themes, black on light ones
+//   dateText                   -- the theme's info-line shade (l2, else l1), when it reads on bg at 3:1; else tt
+//   litH/litM/litB/litS        -- lit ticks and ring (hours, minutes, battery, steps)
+//   dimH/dimM/dimB/dimS        -- unlit ticks and ring
 // ------------------------------------------------------------
-function p(label, bg, obg, tt, dt, lH, lM, lB, lS, dH, dM, dB, dS) {
-  return { label:label, bg:bg, obg:obg, timeText:tt, dateText:dt,
-           litH:lH, litM:lM, litB:lB, litS:lS,
-           dimH:dH, dimM:dM, dimB:dB, dimS:dS };
+function lum(hex) {   // relative luminance of '#rrggbb' (WCAG)
+  var n = parseInt(hex.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function(v) {
+    v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
-
-var presets = [
-  // ---- DARK (8): monochromatic / analogous on black ----
-  p('Ember',     '#000000','#000000','#ffffff','#aaaaaa', '#ff5500','#ff5500','#ff5500','#ff5500', '#555555','#555555','#555555','#555555'),
-  p('Cobalt',    '#000000','#000000','#ffffff','#aaaaaa', '#0055ff','#0055ff','#0055ff','#0055ff', '#555555','#555555','#555555','#555555'),
-  p('Jade',      '#000000','#000000','#ffffff','#aaaaaa', '#00aa55','#00aa55','#00aa55','#00aa55', '#555555','#555555','#555555','#555555'),
-  p('Slate',     '#000000','#000000','#ffffff','#aaaaaa', '#ffffff','#aaaaaa','#aaaaaa','#aaaaaa', '#555555','#555555','#555555','#555555'),
-  p('Crimson',   '#000000','#000000','#ffffff','#aa5555', '#ff5555','#ff5555','#ff5555','#ff5555', '#550000','#550000','#550000','#550000'),
-  p('Ocean',     '#000000','#000000','#ffffff','#0055aa', '#00aaff','#00aaff','#00aaff','#00aaff', '#0055aa','#0055aa','#0055aa','#0055aa'),
-  p('Volt',      '#000000','#000000','#ffffff','#aaaa55', '#ffff00','#ffff00','#ffff00','#ffff00', '#555500','#555500','#555500','#555500'),
-  p('Dusk',      '#000000','#000000','#ffffff','#aa00aa', '#ff55ff','#ff55ff','#ff55ff','#ff55ff', '#550055','#550055','#550055','#550055'),
-  // ---- LIGHT (8): white/light backgrounds ----
-  p('Paper',     '#ffffff','#ffffff','#000000','#555555', '#000000','#000000','#000000','#000000', '#aaaaaa','#aaaaaa','#aaaaaa','#aaaaaa'),
-  p('Mint',      '#ffffff','#ffffff','#000000','#005500', '#005500','#005500','#005500','#005500', '#aaffaa','#aaffaa','#aaffaa','#aaffaa'),
-  p('Rose',      '#ffffff','#ffffff','#550000','#550000', '#550000','#550000','#550000','#550000', '#ffaaaa','#ffaaaa','#ffaaaa','#ffaaaa'),
-  p('Sky',       '#ffffff','#ffffff','#000000','#0000aa', '#0000aa','#0000aa','#0000aa','#0000aa', '#aaaaff','#aaaaff','#aaaaff','#aaaaff'),
-  p('Sapphire',  '#ffffff','#ffffff','#000000','#555555', '#0055aa','#0055aa','#0055aa','#0055aa', '#aaaaaa','#aaaaaa','#aaaaaa','#aaaaaa'),
-  p('Ruby',      '#ffffff','#ffffff','#000000','#555555', '#aa0000','#aa0000','#aa0000','#aa0000', '#aaaaaa','#aaaaaa','#aaaaaa','#aaaaaa'),
-  p('Sepia',     '#ffffaa','#ffffaa','#000000','#aa5500', '#550000','#550000','#550000','#550000', '#ffaa55','#ffaa55','#ffaa55','#ffaa55'),
-  p('Ash',       '#555555','#555555','#ffffff','#ffffff', '#ffffff','#ffffff','#ffffff','#ffffff', '#aaaaaa','#aaaaaa','#aaaaaa','#aaaaaa'),
-  // ---- COLOR (8): saturated backgrounds ----
-  p('Teal',      '#00aaaa','#00aaaa','#ffffff','#ffffff', '#ffffff','#ffffff','#ffffff','#ffffff', '#005555','#005555','#005555','#005555'),
-  p('Flame',     '#ff5500','#ff5500','#ffffff','#ffffff', '#ffffff','#ffffff','#ffffff','#ffffff', '#aa5500','#aa5500','#aa5500','#aa5500'),
-  p('Plum',      '#550055','#550055','#ffffff','#ff55ff', '#ff55ff','#ff55ff','#ff55ff','#ff55ff', '#aa00aa','#aa00aa','#aa00aa','#aa00aa'),
-  p('Forest',    '#005500','#005500','#ffffff','#55ff00', '#55ff00','#55ff00','#55ff00','#55ff00', '#55aa00','#55aa00','#55aa00','#55aa00'),
-  p('Midnight',  '#0000aa','#0000aa','#aaaaff','#aaaaff', '#00ffff','#aaaaff','#00aaff','#aaaaff', '#0055aa','#0055aa','#0055aa','#0055aa'),
-  p('Cinnabar',  '#550000','#550000','#ffffff','#ffaa55', '#ffaa55','#ff5500','#ffaa00','#ff5500', '#aa0000','#aa0000','#aa5500','#aa0000'),
-  p('Horizon',   '#000000','#0000aa','#ffaa55','#aaaaaa', '#0055ff','#ff5500','#0055aa','#aa5500', '#0000aa','#550000','#0000aa','#550000'),
-  p('Solar',     '#000000','#000000','#ffffff','#ffaa00', '#ff5500','#ffaa00','#ffaa00','#aaff00', '#550000','#555500','#555500','#005500'),
-];
+function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function readable(bg) {   // the first color that reads on bg at 3:1 or more; the last is the fallback
+  for (var i = 1; i < arguments.length - 1; i++) if (contrast(arguments[i], bg) >= 3) return arguments[i];
+  return arguments[arguments.length - 1];
+}
+var presets = K.THEMES.map(function(t, i) {
+  if (i === 3) return { label: 'Classic', bg: '#000000', obg: '#000000', timeText: '#ffffff', dateText: '#aaaaaa',
+                        litH: '#ffffff', litM: '#aaaaaa', litB: '#ffffff', litS: '#ffffff',
+                        dimH: '#555555', dimM: '#555555', dimB: '#555555', dimS: '#555555' };
+  return { label: t.label, bg: t.bg, obg: t.obg, timeText: t.tt, dateText: readable(t.bg, t.l2, t.l1, t.tt),
+           litH: t.lH, litM: t.lM, litB: t.lB, litS: t.lS, dimH: t.dH, dimM: t.dM, dimB: t.dB, dimS: t.dS };
+});
 
 // The page's starting colors, before the saved settings. DateTextColor starts at #aaaaaa here but defaults to white
 // on the watch (an open item in PROJECT_CONTEXT.md).
@@ -85,12 +69,8 @@ module.exports = {
     // the pip, and its minute color as the edge. The tree: Text, Lit, Unlit, Base; a row with a swatch and children
     // sets all its children (CASCADE below).
     // ----------------------------------------------------------------
-    var presetRows = [
-      { label: 'Dark',  presets: presets.slice(0, 8) },
-      { label: 'Light', presets: presets.slice(8, 16) },
-      { label: 'Color', presets: presets.slice(16, 24) }
-    ].map(function(row) {
-      return { label: row.label, presets: row.presets.map(function(p) {
+    var presetRows = K.THEME_ROWS.map(function(label, r) {
+      return { label: label, presets: presets.slice(r * 8, r * 8 + 8).map(function(p) {
         return { label: p.label, bg: p.bg, edge: p.litM, text: p.timeText,
                  pip: p.litH === p.litM ? p.litH : 'linear-gradient(90deg,' + p.litH + ' 50%,' + p.litM + ' 50%)' };
       }) };
