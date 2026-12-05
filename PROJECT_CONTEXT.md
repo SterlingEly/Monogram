@@ -181,7 +181,7 @@ graphics_draw_text(ctx, s_time_buffer,
 ## Critical Constants / Message Keys
 *(Frozen at deferral — verify UUID/SHA against repo before trusting)*
 
-- **UUID:** `a1b2c3d4-e5f6-7890-abcd-ef1234567890` ← **PLACEHOLDER, must replace before submission**
+- **UUID:** `5dfa01bc-2684-402b-aa20-bfa32b9d3424` (a random version 4 UUID, set 2026-12-05 at Sterling's request; it replaced the placeholder `a1b2c3d4-e5f6-7890-abcd-ef1234567890`)
 - **Version:** 1.0 (versionCode 1)
 - **SETTINGS_KEY:** 1
 - **Capabilities:** `configurable`, `health`

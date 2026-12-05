@@ -4,6 +4,10 @@ Monogram has never been released (the project is deferred; the manifest still sa
 
 ## Unreleased
 
+### A real app ID (2026-12-05)
+- The UUID is now `5dfa01bc-2684-402b-aa20-bfa32b9d3424`, a random (version 4) UUID, at Sterling's request. The old one, `a1b2c3d4-e5f6-7890-abcd-ef1234567890`, was a hand-typed placeholder.
+- On a watch this is a new app: a build with the new ID installs beside any copy with the old one (remove the old Monogram by hand), and settings start from the defaults, on the watch and on the phone, because both are stored per app ID.
+
 ### Colors: the shared presets (2026-12-04)
 - The 24 Monogram-only presets are replaced by the 32 color schemes every face now shares (settings kit version 2), in four rows of eight in spectrum order: Dark, Light, Color and Special. Index 3 is Monogram's own Classic, its default look (white hours, gray minutes on black). Each scheme maps onto Monogram's 12 color slots; the date takes the scheme's info-line shade where it reads at 3:1 on the background, else white or black.
 - Watch code and saved settings are unchanged. Built for all seven platforms (SDK 4.47.3); every preset sent to the basalt emulator. Not tried on a phone or a watch.
