@@ -96,7 +96,7 @@ module.exports = {
     var body = K.header('Monogram')
       + (color
           ? K.section('Presets', K.presetGrid(presetRows)) + K.section('Colors', colorTree)
-          : K.section('Display', K.toggle('InvertBW', 'Black on white', invert)))
+          : K.section('Display', K.caption('Theme') + K.radios('inv', [{ label: 'White on black', value: 0 }, { label: 'Black on white', value: 1 }], invert)))
       + K.section('Outer Ring', K.toggle('ShowRing', 'Show battery & steps ring', showRing))
       + K.section('Health', K.slider('StepGoal', 'Daily Step Goal', 1000, 30000, 500, stepGoal));
 
@@ -123,7 +123,7 @@ module.exports = {
       +   'for(var k in m)COLORS[k]=m[k];K.paintAll();}'
       // All 15 settings: colors as 0xRRGGBB (main.c reads them with GColorFromHEX), toggles as 1/0.
       + 'function save(){var s={},k;for(k in COLORS)s[k]=K.int(COLORS[k]);'
-      +   's.InvertBW=document.getElementById("InvertBW")?tog("InvertBW"):SAVED_INVERT;'
+      +   's.InvertBW=document.querySelector(\'input[name="inv"]\')?rad("inv"):SAVED_INVERT;'
       +   's.ShowRing=tog("ShowRing");s.StepGoal=parseInt(document.getElementById("StepGoal").value,10);K.close(s);}'
       + 'K.paintAll();';
 
