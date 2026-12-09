@@ -1,8 +1,12 @@
 # Changelog
 
-Monogram has never been released (the project is deferred; the manifest still says 1.0 with a placeholder UUID). This file records code changes since the original March 2026 scaffold. History before it is in `PROJECT_CONTEXT.md`, "Version history".
+Monogram has never been released (the project is deferred; the manifest says 1.0, and the app ID has been its own since 2026-12-05). This file records code changes since the original March 2026 scaffold. History before it is in `PROJECT_CONTEXT.md`, "Version history".
 
 ## Unreleased
+
+### Docs pass, settings kit v3 (2026-12-09)
+- **Docs brought current:** the stale "placeholder UUID" lines, the version history and the last change in `PROJECT_CONTEXT.md`, and the open review items listed under Known Bugs.
+- **Settings kit v3** (shared with Radium 2, TallBoy and Bar Graph 2): a platform the page doesn't recognize is no longer offered heart rate; it is still offered color and Health.
 
 ### A real app ID (2026-12-05)
 - The UUID is now `5dfa01bc-2684-402b-aa20-bfa32b9d3424`, a random (version 4) UUID, at Sterling's request. The old one, `a1b2c3d4-e5f6-7890-abcd-ef1234567890`, was a hand-typed placeholder.

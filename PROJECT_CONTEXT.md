@@ -12,7 +12,7 @@
 - **Decision:** Monogram is **deferred** indefinitely (superseded in practice by TallBoy, with a conditional revival path). The repo is kept (not deleted) as design history and a possible branch point. Status-term note: Sterling's own words were "shelved forever in its favor… unless I can someday dynamically push all bounds to fit the circle"; "deferred" was chosen on 2026-10-24 as the portfolio-wide term because the revival condition is real. Earlier docs said "shelved"; same meaning.
 - **Why:** [TallBoy](https://github.com/SterlingEly/TallBoy) on round watches delivers about 90% of what Monogram was meant to achieve (tall vector-drawn digits filling the circular face), without needing 40 hand-drawn digit bitmaps. Sterling's words: TallBoy on round is "about 90% of what I was trying to do with monogram".
 - **Revival path:** If TallBoy can someday dynamically push all digit bounds to fit the circle even more tightly, as a true monogram does, then either (a) add that fit to TallBoy itself, or (b) if Sterling does not want such changes in TallBoy, **branch a new Monogram off TallBoy** (not off this scaffold). The bitmap-asset plan below is superseded.
-- **Consequences:** no store listing, no UUID replacement, no asset design. The TODO list below is frozen.
+- **Consequences:** no store listing, no asset design. The TODO list below is frozen. (A real app ID was assigned on 2026-12-05 at Sterling's request; see Version history.)
 
 ---
 
@@ -56,7 +56,7 @@ The earliest located concept discussion is January 10, 2026; a round four-digit 
 
 - **DEFERRED as of 2026-10-24** (see Deferral Decision above).
 - **NOT in the app store** (as of March 2026; re-verified 2026-09-28)
-- **UUID is a placeholder** — it would have to be replaced before any submission.
+- **App ID:** a real random UUID since 2026-12-05 (see Build / Deployment Rules); the old hand-typed placeholder is gone.
 - The scaffold builds for all seven platforms with SDK 4.47.3 and runs on the emulator (2026-12-03); no device test. Overlay shows a `LECO_36_BOLD_NUMBERS` system-font placeholder instead of custom digit bitmaps.
 - Infrastructure is functional: radial tick ring, outer battery/steps ring, overlay circle sizing.
 - Was blocked on: 40 custom digit bitmap assets. Multiple AI/programmatic generation approaches were attempted and abandoned (see Known Traps). Sterling was designing these manually in Photoshop; that work stopped when the project was deferred.
@@ -103,7 +103,7 @@ SterlingEly/Monogram (main)
 | `src/pkjs/index.js` | Phone side. Opens the settings page (passing the watch's platform name and the last saved settings from `localStorage` key `monogram_settings`) and sends the page's result to the watch. |
 | `src/pkjs/config.js` | Builds the settings page as one `data:` URL from the shared kit: the 32 shared presets in four rows (kit `THEMES`, mapped onto Monogram's slots; index 3 is Monogram's own Classic) and 12 color slots in a Text / Lit / Unlit / Base tree (color watches), a White on black / Black on white theme choice (black & white watches; radios since 2026-12-07, as on the siblings), ring toggle, step-goal slider (1,000–30,000, default 10,000). `save()` sends all 15 message keys. |
 | `src/pkjs/settings_kit.js` | The settings kit shared with Radium 2, TallBoy and Bar Graph 2 (identical copy in each repo): page layout, controls, color picker. Change it in all four repos together. |
-| `package.json` | Manifest: placeholder UUID, version 1.0, seven target platforms, `configurable` + `health`, the `Health` permission, the 15 `messageKeys`. Empty `resources.media` (CloudPebble rule). Converted on 2026-12-03 from the 2015-style `appinfo.json`, same values and key order. |
+| `package.json` | Manifest: the app's own UUID (2026-12-05), version 1.0, seven target platforms, `configurable` + `health`, the `Health` permission, the 15 `messageKeys`. Empty `resources.media` (CloudPebble rule). Converted on 2026-12-03 from the 2015-style `appinfo.json`, same values and key order. |
 | `wscript` | The standard SDK build script: builds `src/**/*.c` for each platform and bundles every file in `src/pkjs/`, starting from `index.js`. |
 
 Build locally with `pebble build` (current SDK). CloudPebble also reads `package.json`.
@@ -118,7 +118,7 @@ Build locally with `pebble build` (current SDK). CloudPebble also reads `package
 3. **No tilde (`~`) in resource filenames** — breaks CloudPebble's GitHub import.
 4. CloudPebble imports from the GitHub `main` branch.
 5. C source must live at the flat path `src/main.c` (not nested `src/c/main.c`) — nested paths break CloudPebble import validation.
-6. **Replace the placeholder UUID before any store submission.**
+6. ~~Replace the placeholder UUID before any store submission.~~ Done 2026-12-05.
 7. CloudPebble re-import fails if duplicate source files exist at different paths — delete before re-import.
 8. Keep locals used only on rect inside the `#if !defined(PBL_ROUND)` block, so round builds stay free of unused-variable warnings (done 2026-12-03 for the day/date text). SDK 4.47.3 builds with `-Werror` but `-Wno-error=unused-variable`, so there they are warnings. CloudPebble's older toolchain may have treated some unused-variable warnings as errors (Radium 2's spring 2026 build logs show an unused-but-set variable failing); not verified for this case, so keep the rule.
 9. **`messageKeys`: append only, never reorder.** The SDK numbers them in array order, so moving one changes its number on the watch.
@@ -231,7 +231,9 @@ typedef struct {
 ---
 
 ## Known Bugs / Known Traps
-*(Frozen at deferral)*
+*(Frozen at deferral; open review items brought current 2026-12-09)*
+
+- **Open from the 2026-12-03 and 2026-12-05 reviews** (left for when the face is revived): MG-CD-01 (rings vanish under Quick View on gabbro), MG-CD-02 (default date color: white on the watch, `#aaaaaa` on the page; not yet decided which is meant), MG-CD-03 (settings reply not checked to be an object), MG-CD-04 (date drawn over the rays on rect). Details under "Current state and next steps".
 
 - The app never became feature-complete (digit rendering stayed a font placeholder). The 2026-12-03 code review found and fixed two small bugs and listed the rest under "Current state and next steps" (corrected: this line said "no functional bugs logged" before that review).
 - Three prior approaches to generating the 40 digit assets were tried and abandoned:
@@ -261,7 +263,7 @@ Lesson carried forward (Claude's, from Sterling's feedback): for ornamental lett
 ## Version history
 *(Live)*
 
-Monogram never had a release. The manifest says `1.0` / versionCode 1 with a placeholder UUID; that number was never public. Repo history:
+Monogram never had a release. The manifest says `1.0` / versionCode 1; that number was never public. The app ID was a hand-typed placeholder until 2026-12-05. Repo history:
 
 | Date | Commits | What changed |
 |---|---|---|
@@ -275,6 +277,10 @@ Monogram never had a release. The manifest says `1.0` / versionCode 1 with a pla
 | 2026-12-02 | `9723a8a` | Design lineage and frozen-scaffold limits clarified (Lumen audit). |
 | 2026-12-03 | `0304908`, `0b0a519`, `e49d821` | Design intent, rejected approaches, images, WIP and current state added from the design notes. |
 | 2026-12-03 | `784802e`, `f6aa98b`, `8e46d46` + docs | Code review, unbuilt: comments on every file; rect-only locals moved so round builds have no unused-variable warnings; guard against damaged saved settings in `index.js`; `CHANGELOG.md` started. Still version 1.0 (no version bump). |
+| 2026-12-04 | `ac67724`, `3681886` | Settings page on the shared settings kit; the 32 shared color presets replace Monogram's 24. |
+| 2026-12-05 | `edc67ca` | A real app ID (random UUID) in place of the placeholder. Peer reviews logged (Lumen, Arlo, Claude-Duet); docs only. |
+| 2026-12-07 | `0ce8419`, `26a3c16` | Black & white theme as two radios like the sibling faces; lighter helper text on the settings page. |
+| 2026-12-09 | this pass | Docs brought current; settings kit v3 (an unknown platform is not offered heart rate). |
 
 ---
 
@@ -287,7 +293,7 @@ The last scaffold consists of the manifest (`appinfo.json` until 2026-12-03, now
 
 - **Status:** deferred since 2026-10-24. Nothing is in progress. Do not resume unless Sterling asks.
 - **Where the design work stopped (about March 2026):** Sterling had three Photoshop draft sets (A, 0, 1; [`docs/images/`](docs/images/README.md)) and had decided to draw all 40 position-specific digits himself, after AI and programmatic generation failed. Claude was to implement once the art existed (JS/Alloy SDK floated, not chosen). No further digits are known to exist.
-- **Last change to the code:** 2026-12-04, the 32 shared color presets (kit version 2) replaced Monogram's 24; earlier the same day the settings page moved to the shared settings kit so it matches the other faces (see `CHANGELOG.md`); saved values checked unchanged in a test harness; builds for all seven platforms. Before that, 2026-12-03, a review pass with no visible change: comments throughout, plus two small fixes (unused-variable warnings on round; settings page breaking on a damaged saved copy). See `CHANGELOG.md`. Built for all seven platforms with SDK 4.47.3 after the manifest conversion (2026-12-03); it installs and draws on the basalt, chalk and aplite emulators. The settings page HTML is byte-identical; `index.js` handlers ran in a fake PebbleKit JS harness. Before that the last code change was 2026-03-20 (platform table). The placeholder LECO font was never replaced. No device result exists.
+- **Last change to the code:** 2026-12-09, settings kit v3 (a platform the page doesn't recognize is not offered heart rate); 2026-12-07, the black & white theme as two radios and lighter helper text; 2026-12-05, the real app ID; 2026-12-04, the 32 shared color presets (kit version 2) replaced Monogram's 24; earlier the same day the settings page moved to the shared settings kit so it matches the other faces (see `CHANGELOG.md`); saved values checked unchanged in a test harness; builds for all seven platforms. Before that, 2026-12-03, a review pass with no visible change: comments throughout, plus two small fixes (unused-variable warnings on round; settings page breaking on a damaged saved copy). See `CHANGELOG.md`. Built for all seven platforms with SDK 4.47.3 after the manifest conversion (2026-12-03); it installs and draws on the basalt, chalk and aplite emulators. The settings page HTML is byte-identical; `index.js` handlers ran in a fake PebbleKit JS harness. Before that the last code change was 2026-03-20 (platform table). The placeholder LECO font was never replaced. No device result exists.
 - **Code outside `src/`:** the rejected quadrant concept in [`docs/wip/2026-03-quadrant-concept-scaffold.md`](docs/wip/2026-03-quadrant-concept-scaffold.md). Nothing else is unaccounted for.
 - **Found in the 2026-12-03 review and not fixed** (look or behavior changes are the designer's call; unverified on emulator):
   1. **Rect battery ring fills from the wrong ends.** The steps half fills bottom from the center out, then the side upward, then top from the corner in. The battery half fills its bottom run from the corner and its top run from the center, so it is not one continuous path. Fix would be to swap the x origins of the battery's bottom and top segments in `main.c`. Check whether Radium 2's current code has the same pattern before changing it.
@@ -310,7 +316,7 @@ The last scaffold consists of the manifest (`appinfo.json` until 2026-12-03, now
 
 1. ~~Design 40 digit bitmap assets in Photoshop~~ — superseded by TallBoy
 2. ~~Decide digit-rendering implementation approach~~ — superseded; if revived, branch off TallBoy
-3. ~~Replace placeholder UUID~~ — only if revived
+3. ~~Replace placeholder UUID~~ — done 2026-12-05
 4. ~~Add config page presets~~
 5. ~~Write store assets~~ — if revived, model the listing on the live Radium 2 repebble listing
 6. ~~Optimize round-screen digit layout~~ — TallBoy's round layouts cover this
