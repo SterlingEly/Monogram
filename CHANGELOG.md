@@ -4,6 +4,9 @@ Monogram has never been released (the project is deferred; the manifest says 1.0
 
 ## Unreleased
 
+### AGENTS.md for coding agents (2026-12-12; docs only)
+- New `AGENTS.md`: a short entry point for AI coding agents, following the open AGENTS.md convention. It points to `PROJECT_CONTEXT.md`, the build and test commands and the store listings, and states the working rules. No code change.
+
 ### Docs pass, settings kit v3 (2026-12-09)
 - **Docs brought current:** the stale "placeholder UUID" lines, the version history and the last change in `PROJECT_CONTEXT.md`, and the open review items listed under Known Bugs.
 - **Settings kit v3** (shared with Radium 2, TallBoy and Bar Graph 2): a platform the page doesn't recognize is no longer offered heart rate; it is still offered color and Health.
