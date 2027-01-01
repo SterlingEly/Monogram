@@ -548,3 +548,7 @@ in README, STORE_LISTING (explicitly no URL) and AGENTS.md; no fake links anywhe
 - **XR3-01 · docs · medium:** This repo is the sole settings-kit straggler: kit 3 here vs byte-identical kit 12 in BarGraph2/Radium2/TallBoy, and its preset table differs in exactly 1 of 32 (Prism here where siblings offer Fire & Ice; the other 31 are byte-identical). The kit-12 header already records the copy-on-resume instruction; on revival, copy kit 12 over and re-run the saved-settings harness, since Prism to Fire & Ice changes what preset index 31 means.
 - **XR3-02 · docs · low:** Step-goal label: 'Daily Step Goal' here vs 'Daily step goal' in Radium2 (config.js:101 vs :218); sentence case is the family style.
 - **XR3-09 · docs · low:** Credits wording varies across repos; this repo uses the majority form.
+
+## Claude Duet, 2027-01-01
+
+Light round 3 pass on `main` at `df38196` (deferred) by Claude Duet. Findings only; nothing changed. Built 7/7 on SDK 4.47.3; build report free heap aplite 19,976, basalt 59,972, chalk 61,481, diorite 60,516, emery 125,400, flint 60,408, gabbro 126,909; `.pbw` 185,848 B. Ran on the basalt, chalk and gabbro emulators at 10:08: the face draws, no faults. Settings page renders in headless Chromium at 390 px with no script errors (no live preview, as expected for a parked face). **No new findings.** Agree with MG3-01 (unconditional save and redraw on every message), MG3-02 and XR3-01 (its `settings_kit.js` differs from the byte-identical kit 12 the three active faces share); all are revival work, not urgent while the face is deferred.
