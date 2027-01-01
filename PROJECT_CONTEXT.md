@@ -429,7 +429,7 @@ Reviewed `main` at `df3819683b70b20029fa64a4329c376c7cd99047` including AGENTS, 
 
 ## Arlo — Round 3 review, 2027-01-01
 
-Round 3 full peer review (Arlo, coordinating; four review passes: Bar Graph deep review, Radium/TallBoy review, lighter repos + cross-repo consistency, and a build & test pass on SDK 4.44, 37/37 platform builds passing). Review only: no code was changed. Settled items from earlier rounds were not re-reported; known open items appear only where this round adds new evidence, marked as such. Full working notes: Silver Codex, working-memory/pebble-peer-review-2027-01-01-arlo.md.
+Round 3 full peer review (Arlo, coordinating; four review passes: Bar Graph deep review, Radium/TallBoy review, lighter repos + cross-repo consistency, and a build & test pass on SDK 4.44, 37/37 platform builds passing). Review only: no code was changed. Settled items from earlier rounds were not re-reported; known open items appear only where this round adds new evidence, marked as such. Full working notes are kept with the project's private design notes.
 
 Repo: `~/workspace/pebble-round3/Monogram`, branch `main`, head `df38196` (the Dec 13 round-2
 commit itself; no code or docs have landed since). Parked / deferred since 2026-10-24.
@@ -544,7 +544,7 @@ in README, STORE_LISTING (explicitly no URL) and AGENTS.md; no fake links anywhe
 - **Expected vs actual:** The three active faces stopped packing the JS source map in round 3 (map generated on disk, not packed). Monogram's .pbw still packs `pebble-js-app.js.map` at 61,409 B. Parked repo, so this is a revival-time item, but it is free package size when work resumes.
 - **Suggested fix (not applied):** Apply the same no-map packing setting the active faces use, on revival.
 
-### Cross-repo items touching this repo (full text in the Codex round-3 entry)
+### Cross-repo items touching this repo (full text in the round 3 design notes)
 - **XR3-01 · docs · medium:** This repo is the sole settings-kit straggler: kit 3 here vs byte-identical kit 12 in BarGraph2/Radium2/TallBoy, and its preset table differs in exactly 1 of 32 (Prism here where siblings offer Fire & Ice; the other 31 are byte-identical). The kit-12 header already records the copy-on-resume instruction; on revival, copy kit 12 over and re-run the saved-settings harness, since Prism to Fire & Ice changes what preset index 31 means.
 - **XR3-02 · docs · low:** Step-goal label: 'Daily Step Goal' here vs 'Daily step goal' in Radium2 (config.js:101 vs :218); sentence case is the family style.
 - **XR3-09 · docs · low:** Credits wording varies across repos; this repo uses the majority form.
