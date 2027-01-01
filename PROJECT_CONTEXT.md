@@ -427,6 +427,124 @@ Checked and clean: per-platform guards cover all seven platforms (PBL_COLOR/PBL_
 
 Reviewed `main` at `df3819683b70b20029fa64a4329c376c7cd99047` including AGENTS, context, README, listing and changelog. No application code changes since the previous round; remains a deferred scaffold, not a release candidate. Fresh production SDK 4.44 / installed Pebble Tool 5.3.3 built all 7 targets. PBW 184,353 B; nominal linker free heap bytes: aplite 19,928; basalt 59,948; chalk 61,497; diorite 60,464; emery 125,376; flint 60,356; gabbro 126,925. Not runtime heap measurements. The aplite emulator rendered the documented placeholder face; the existing day/date overlap with the dithered wedges is still visible and not a new ticket. Host Node successfully generated settings HTML for all seven platform names (B&W inversion for aplite, diorite and flint; shared color tree and 32 presets for the other four). The local Chromium launcher failed because its browser executable was unavailable, so no phone-width visual/interaction pass is claimed. No new launch intro or WASM preview in this deferred scaffold; the old settings kit and all other already-listed live issues are intentionally parked. No new finding requiring separate triage. No code or release changes.
 
-**Additional round 3 readback (browser executable recovered):** actual default scaffold captures inspected on aplite, basalt, chalk, emery, flint and gabbro (6/7); diorite timed out on both independent install attempts. No new face defect beyond documented rect date/day overlap and intentionally unfinished glyphs. Chromium 158 headless at 390 px rendered every platform's generated settings page; 32 preset buttons clicked on each color platform, zero page errors, no horizontal overflow. All three B&W pages show inversion without presets. Aplite and Chalk Save instrumented locally: all 15 expected keys, InvertBW=1 for aplite, ShowRing=0, StepGoal=12500; changing BaseAll on Chalk produced matching BackgroundColor/OverlayBgColor. Known aplite health slider and old 8-across preset layout are parked, not refiled. Save intercepted locally, not sent to watch; no real-phone or exhaustive runtime state matrix claim.
+## Arlo — Round 3 review, 2027-01-01
 
-**Final isolated CLI 5.5.1 retest (2027-01-01):** independently rebuilt SDK 4.44 PBW, fresh per-target XDG data and temporary directory, sequential install/capture. Diorite installed successfully and the actual 144×168 default scaffold capture was visually inspected; the existing dithered-wedge date overlap remains visible. This supersedes the earlier connection-timeout limitation: **7/7 default emulator renders verified**; no exhaustive settings-to-watch state matrix or physical watch test claimed. No source edit or release.
+Round 3 full peer review (Arlo, coordinating; four review passes: Bar Graph deep review, Radium/TallBoy review, lighter repos + cross-repo consistency, and a build & test pass on SDK 4.44, 37/37 platform builds passing). Review only: no code was changed. Settled items from earlier rounds were not re-reported; known open items appear only where this round adds new evidence, marked as such. Full working notes: Silver Codex, working-memory/pebble-peer-review-2027-01-01-arlo.md.
+
+Repo: `~/workspace/pebble-round3/Monogram`, branch `main`, head `df38196` (the Dec 13 round-2
+commit itself; no code or docs have landed since). Parked / deferred since 2026-10-24.
+Review only; no code changed. Method: full read of AGENTS.md, PROJECT_CONTEXT.md, README.md,
+STORE_LISTING.md, CHANGELOG.md; skim of `src/main.c` (784 lines) and `src/pkjs/*.js`;
+settings page rendered headlessly at DOM level (see MG3 note on screenshots).
+
+**Screenshot note:** the page HTML was generated in node from the real `config.js` /
+`settings_kit.js` (basalt, diorite, aplite, chalk, gabbro, unknown platform) and inspected
+structurally. A pixel screenshot was attempted with the Chromium at `/opt/meta-chromium`,
+but that build refuses headless startup in this environment ("Hatch WebGL domain policy is
+required for browser startup"), so no screenshot is attached; the DOM-level results below
+(32 preset buttons on color, 0 + Invert radios on B&W, section list) are from the generated
+HTML itself.
+
+## Round-2 verification (Arlo, Dec 13: AR2-MON-01, AR2-MON-02)
+
+| Finding | State at HEAD | Evidence |
+|---|---|---|
+| AR2-MON-01 — unconditional settings save + redraw on every AppMessage | **Still open, unchanged** | `src/main.c:722-723`: `inbox_received()` still ends with unconditional `prv_save_settings(); layer_mark_dirty(s_canvas_layer);`. None of the 15 handlers (main.c:688-721) tracks a change. Restated as MG3-01 |
+| AR2-MON-02 — kit header says 3, exported `KIT_VERSION` says 2 | **Still open, unchanged** | `src/pkjs/settings_kit.js:8` "Kit version: 3" vs `settings_kit.js:586` `KIT_VERSION: 2`, and Monogram's export also lacks the "keep in step with 'Kit version' in the header" guard comment the sibling copies carry. Restated as MG3-02 |
+| Round-1 ARLO-MON-01/02 + MON-LUMEN-02 (stale "placeholder UUID" story) | **Fixed** | Dec 9 docs pass landed: PROJECT_CONTEXT.md:59, :184 and CHANGELOG.md:3, :15 now consistently say the real UUID `5dfa01bc-2684-402b-aa20-bfa32b9d3424` was assigned 2026-12-05; remaining "placeholder" mentions are dated history. Verified line by line |
+| Round-1 MG-CD-03 (settings reply not checked to be an object; unguarded `e.error.message`) | **Still open** | See MG3-03 |
+
+## Findings
+
+### MG3-01 · optimization · low (while deferred) · all platforms
+- **Location:** `src/main.c:722-723` (save at :104-106)
+- **Expected vs actual:** Expected (per AR2-MON-01): save only when a value changed. Actual,
+  verified first-hand again at HEAD: every AppMessage, including a no-change Save and a
+  message with none of the 15 keys, rewrites the whole settings struct to persist storage
+  and dirties the canvas.
+- **Suggested fix (not applied):** snapshot the struct on entry to `inbox_received()` and
+  save/mark-dirty only on a difference — BarGraph2 already ships exactly this pattern
+  (`prv_settings_equal()` + `before` copy, BarGraph2 `src/main.c:786-800`), so a revival can
+  copy a sibling, not invent one.
+
+### MG3-02 · docs · low · all platforms (phone-side JS)
+- **Location:** `src/pkjs/settings_kit.js:8` vs `src/pkjs/settings_kit.js:586`
+- **Expected vs actual:** Header "Kit version: 3 (2026-12-09 …)"; exported constant still
+  `KIT_VERSION: 2`. Nothing in the repo consumes `KIT_VERSION`, so this is diagnostic-only,
+  but any future diagnostic will report the wrong kit. (The separate, known fact that
+  Monogram stays on kit 3 while siblings are on kit 12 is covered cross-repo as XR3-02,
+  not re-reported here.)
+- **Suggested fix (not applied):** export 3 and add the siblings' guard comment.
+
+### MG3-03 · bug · low (while deferred) · phone-side JS, all platforms
+- **Location:** `src/pkjs/index.js:35-51` (webviewclosed handler)
+- **Expected vs actual:** Current state of round-1 MG-CD-03, re-verified: a settings reply
+  that parses to `null`, a number or an array is written to `localStorage` and sent to the
+  watch unchecked, and the send-error callback reads `e.error.message` unguarded (line ~49),
+  which can itself throw inside the error path. Radium2's `index.js` already guards both
+  (`isSettingsObject`, guarded error read).
+- **Suggested fix (not applied):** reuse Radium2's pattern when the face is revived.
+
+### MG3-04 · design · low (while deferred) · aplite
+- **Location:** `src/pkjs/config.js:101`
+- **Expected vs actual:** Known parked item ("Health settings shown on aplite",
+  PROJECT_CONTEXT "Current state" #4) — new specifics from this round's headless render:
+  Monogram's page offers the `Health` section with the `Daily Step Goal` slider
+  **unconditionally**; the generated aplite HTML contains the slider even though aplite has
+  no Health and the steps half of its ring can never fill. The kit already provides the
+  gate (`K.hasHealth(platform)`, settings_kit.js) and the siblings use it: Radium2 omits
+  the Health section on aplite (`Radium2/src/pkjs/config.js:218`), TallBoy gates its
+  health lines with `K.hasHealth` (TallBoy config.js:185). Monogram's config.js never calls
+  `hasHealth` at all.
+- **Suggested fix (not applied):** wrap the Health section in `K.hasHealth(platform) ? … : ''`
+  on revival.
+
+### MG3-05 · design · low (while deferred) · all platforms
+- **Location:** `src/main.c:655`; whole file (no Bluetooth code)
+- **Expected vs actual:** Two shared family conventions (see CrossRepo.md §3) are absent,
+  with new specifics: (1) Leading zero — Monogram has no LeadingZero setting and no switch
+  on its page; the time is hardcoded `"%02d:%02d"` with `disp_hour` (main.c:655), so 12-hour
+  time **always** shows a leading zero ("08:04") and the user cannot turn it off, unlike
+  Radium2/TallBoy where one switch controls it and hides on 24h. (2) Bluetooth loss —
+  Monogram never subscribes to the connection service and contains no `vibes` call at all,
+  so there is no double-buzz on phone loss, on or off; the family default elsewhere is on.
+- **Suggested fix (not applied):** on revival, add both settings in the sibling shape
+  (LeadingZero key + Time section; BtBuzz key + Alerts section) rather than hardcoding.
+
+## Checked and clean
+- Once-a-minute rule: `MINUTE_UNIT` tick only (main.c:758); battery and health events are
+  service-driven, not polled; no timers, no phone-JS polling (index.js only opens the page
+  and relays a save). Persist writes: see MG3-01 (the one exception, already logged).
+- Midnight/DST/12-24h: tick handler reformats time, day and date from the tick's `tm` every
+  minute (main.c:651-659), so midnight and weekday rollover are covered; date is the shared
+  short form (all caps, `%02d` day, no comma, main.c:657). Steps-at-midnight reset relies on
+  movement events only — that is the already-logged theory in PROJECT_CONTEXT, not re-filed.
+- Settings page (DOM-level render): loads for color, B&W and unknown platforms; 32 preset
+  buttons on color watches, none + Invert radios on B&W; sections Presets / Colors (or
+  Display) / Outer Ring / Health in the shared order its config.js comment promises.
+  `node --check` passes on all three pkjs files. Controls could not be click-tested
+  (no screenshot-capable browser in this environment, see note above).
+- Deinit unsubscribes tick, battery and health (main.c:771-776); buffers sized with margin
+  (day buffer holds "WEDNESDAY"); 32-bit wedge maths (radius × sin_lookup) stays ~8.5M.
+  Comment quality is high throughout; no dead code found in Monogram's own files.
+
+## What stands between Monogram and releasable (unchanged since it was parked)
+Nothing has changed since Dec 13 — HEAD *is* the Dec 13 review commit. The blockers are
+the same, in order: (1) the face itself does not exist — the time is a
+`LECO_36_BOLD_NUMBERS` font placeholder and the 40 custom digit bitmaps were never made;
+the documented revival path is to branch off TallBoy, not to ship this scaffold;
+(2) known scaffold defects left for a revival: Quick View makes both rings vanish on
+gabbro (MG-CD-01), day/date drawn over the rays on rect (MG-CD-04 / MON-LUMEN-01), the
+undecided default date color (MG-CD-02), plus MG3-01/03/04/05 above; (3) no store listing,
+no store assets, no device test has ever existed. It remains honestly labelled deferred
+in README, STORE_LISTING (explicitly no URL) and AGENTS.md; no fake links anywhere.
+
+### MG3-06 · optimization · low · package (build evidence, added by Arlo)
+- **Location:** built .pbw contents (SDK 4.44 build, round 3)
+- **Expected vs actual:** The three active faces stopped packing the JS source map in round 3 (map generated on disk, not packed). Monogram's .pbw still packs `pebble-js-app.js.map` at 61,409 B. Parked repo, so this is a revival-time item, but it is free package size when work resumes.
+- **Suggested fix (not applied):** Apply the same no-map packing setting the active faces use, on revival.
+
+### Cross-repo items touching this repo (full text in the Codex round-3 entry)
+- **XR3-01 · docs · medium:** This repo is the sole settings-kit straggler: kit 3 here vs byte-identical kit 12 in BarGraph2/Radium2/TallBoy, and its preset table differs in exactly 1 of 32 (Prism here where siblings offer Fire & Ice; the other 31 are byte-identical). The kit-12 header already records the copy-on-resume instruction; on revival, copy kit 12 over and re-run the saved-settings harness, since Prism to Fire & Ice changes what preset index 31 means.
+- **XR3-02 · docs · low:** Step-goal label: 'Daily Step Goal' here vs 'Daily step goal' in Radium2 (config.js:101 vs :218); sentence case is the family style.
+- **XR3-09 · docs · low:** Credits wording varies across repos; this repo uses the majority form.
