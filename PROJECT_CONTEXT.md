@@ -349,7 +349,7 @@ Sibling Pebble watchface/tool repositories by Sterling Ely. This section is a po
 
 - **TallBoy** — https://github.com/SterlingEly/TallBoy — Large vector-drawn digits. On round watches it delivers about 90% of Monogram's intent, which is why Monogram is deferred. The branch point if Monogram is ever revived.
 - **Radium2** — https://github.com/SterlingEly/Radium2 — Monogram's architectural parent; shares its settings struct shape, tick ring, and outer ring drawing code.
-- **BarGraph2** — https://github.com/SterlingEly/BarGraph2 — Sibling watchface (rebuild of the original 2013 Bar Graph concept); no shared code with Monogram.
+- **BarGraph2** — https://github.com/SterlingEly/BarGraph2 — Sibling watchface (rebuild of the original 2013 Bar Graph concept), released as v2.0 on 2027-01-01 (Pebble App Store https://apps.repebble.com/6b37cae1efe9a20009ea2d26 · Rebble https://apps.rebble.io/en_US/application/6b37cae1efe9a20009ea2d26); no shared code with Monogram.
 - **PixelSampler** — https://github.com/SterlingEly/PixelSampler — Developer reference app for fonts, colors, and hardware capabilities across Pebble platforms.
 
 ---
